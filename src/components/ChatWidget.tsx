@@ -37,8 +37,7 @@ export default function ChatWidget() {
           <div style={{ flex: 1, overflowY: 'auto', padding: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
             {messages.map((m, i) => (
               <div key={i} style={{ alignSelf: m.role === 'user' ? 'flex-end' : 'flex-start', maxWidth: '85%', fontSize: '0.85rem' }}>
-                <div style={{ background: m.role === 'user' ? 'var(--color-heritage-blue)' : 'var(--color-warm-ivory)', padding: '6px 10px', borderRadius: 8 }}>
-                  {m.text}
+<div style={{ background: m.role === 'user' ? 'var(--color-heritage-blue)' : 'var(--color-warm-ivory)', color: m.role === 'user' ? 'var(--color-parchment-white)' : 'var(--color-ink-slate)', padding: '6px 10px', borderRadius: 8 }}>                  {m.text}
                 </div>
               </div>
             ))}
@@ -51,7 +50,7 @@ export default function ChatWidget() {
               placeholder="Type a question…"
               style={{ flex: 1, border: 'none', padding: 10 }}
             />
-            <button onClick={send} disabled={sending} style={{ border: 'none', background: 'var(--color-heritage-blue)', padding: '0 14px' }}>Send</button>
+            <button onClick={send} disabled={sending} style={{ border: 'none', background: 'var(--color-heritage-blue)', color: 'var(--color-parchment-white)', fontWeight: 600, padding: '0 14px' }}>Send</button>
           </div>
         </div>
       )}
