@@ -21,6 +21,7 @@ async function main() {
   }
 
   const client = new CosmosClient(connectionString);
+  await client.databases.createIfNotExists({ id: 'smcs' });
   const database = client.database('smcs');
 
   async function seedContainer(name: string, items: Record<string, unknown>[], idField?: string) {
