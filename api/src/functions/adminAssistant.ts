@@ -28,7 +28,7 @@ async function adminAssistant(req: HttpRequest): Promise<HttpResponseInit> {
 }
 
 app.http('adminAssistant', {
-  route: 'admin/assistant',
+  route: 'assistant-admin',
   methods: ['POST'],
   authLevel: 'anonymous', // auth enforced in-function via requireStaffRole
   handler: adminAssistant,

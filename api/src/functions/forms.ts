@@ -30,7 +30,7 @@ app.http('forms', {
 
 // Staff-facing alias so the admin UI's /api/admin/forms call resolves too
 app.http('adminForms', {
-  route: 'admin/forms',
+  route: 'forms-admin',
   methods: ['GET'],
   authLevel: 'anonymous',
   handler: forms,

@@ -5,7 +5,7 @@ interface Submission { id: string; formType: string; name: string; email: string
 
 export default function FormsInbox() {
   const [items, setItems] = useState<Submission[]>([]);
-  useEffect(() => { apiGet<Submission[]>('/admin/forms').then(setItems).catch(() => {}); }, []);
+  useEffect(() => { apiGet<Submission[]>('/forms-admin').then(setItems).catch(() => {}); }, []);
   return (
     <div>
       <h1>Form Submissions</h1>

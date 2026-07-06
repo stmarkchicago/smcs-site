@@ -17,7 +17,7 @@ export default function AdminAssistant() {
     setInput('');
     setSending(true);
     try {
-      const res = await apiSend<{ reply: string }>('/admin/assistant', 'POST', { messages: next });
+      const res = await apiSend<{ reply: string }>('/assistant-admin', 'POST', { messages: next });
       setMessages([...next, { role: 'assistant', text: res.reply }]);
     } catch {
       setMessages([...next, { role: 'assistant', text: 'Something went wrong reaching the assistant. Try again.' }]);
