@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { apiGet, apiSend } from '../lib/api';
+import ImageUpload from './ImageUpload';
 
 interface PageContent { slug: string; title: string; body: string; imageUrl?: string; section?: string; watermark?: boolean; }
 const empty: PageContent = { slug: '', title: '', body: '', imageUrl: '', section: '', watermark: false };
@@ -78,9 +79,7 @@ export default function PagesEditor() {
           <label>Body<br />
             <textarea value={editing.body} onChange={(e) => setEditing({ ...editing, body: e.target.value })} style={{ width: '100%' }} rows={10} />
           </label><br /><br />
-          <label>Hero image URL (optional)<br />
-            <input value={editing.imageUrl ?? ''} onChange={(e) => setEditing({ ...editing, imageUrl: e.target.value })} style={{ width: '100%' }} />
-          </label><br /><br />
+          <ImageUpload label="Hero image (optional)" value={editing.imageUrl} onChange={(url) => setEditing({ ...editing, imageUrl: url })} /><br />
           <label>Breadcrumb section (e.g. "Programs", "Formation")<br />
             <input value={editing.section ?? ''} onChange={(e) => setEditing({ ...editing, section: e.target.value })} style={{ width: '100%' }} />
           </label><br /><br />

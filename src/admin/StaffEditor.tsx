@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { apiGet, apiSend } from '../lib/api';
+import ImageUpload from './ImageUpload';
 
 interface StaffMember {
   id: string;
@@ -80,9 +81,7 @@ export default function StaffEditor() {
           <label>Bio<br />
             <textarea value={editing.bio} onChange={(e) => setEditing({ ...editing, bio: e.target.value })} style={{ width: '100%' }} rows={4} />
           </label><br /><br />
-          <label>Photo URL<br />
-            <input value={editing.photoUrl} onChange={(e) => setEditing({ ...editing, photoUrl: e.target.value })} style={{ width: '100%' }} />
-          </label><br /><br />
+          <ImageUpload label="Photo" value={editing.photoUrl} onChange={(url) => setEditing({ ...editing, photoUrl: url })} /><br />
           <button onClick={save} disabled={saving}>{saving ? 'Saving…' : 'Save changes'}</button>{' '}
           <button onClick={() => setEditing(null)}>Cancel</button>
         </div>

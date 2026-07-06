@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { apiGet, apiSend } from '../lib/api';
+import ImageUpload from './ImageUpload';
 
 interface Slide { id: string; imageUrl: string; title: string; subtitle?: string; }
 const empty: Omit<Slide, 'id'> = { imageUrl: '', title: '', subtitle: '' };
@@ -53,8 +54,7 @@ export default function HeroSlidesEditor() {
       {editing && (
         <div style={{ marginTop: 24, padding: 16, background: 'white', border: '1px solid #ddd', maxWidth: 480 }}>
           <h3>{editing.id ? 'Edit' : 'Add'} slide</h3>
-          <label>Image URL<br /><input value={editing.imageUrl} onChange={(e) => setEditing({ ...editing, imageUrl: e.target.value })} style={{ width: '100%' }} /></label><br /><br />
-          <label>Title (shown large on the hero)<br /><input value={editing.title} onChange={(e) => setEditing({ ...editing, title: e.target.value })} style={{ width: '100%' }} /></label><br /><br />
+<ImageUpload label="Image" value={editing.imageUrl} onChange={(url) => setEditing({ ...editing, imageUrl: url })} /><br />          <label>Title (shown large on the hero)<br /><input value={editing.title} onChange={(e) => setEditing({ ...editing, title: e.target.value })} style={{ width: '100%' }} /></label><br /><br />
           <label>Subtitle (optional, small caps above title)<br /><input value={editing.subtitle} onChange={(e) => setEditing({ ...editing, subtitle: e.target.value })} style={{ width: '100%' }} /></label><br /><br />
           <button onClick={save} disabled={saving}>{saving ? 'Saving…' : 'Save changes'}</button>{' '}
           <button onClick={() => setEditing(null)}>Cancel</button>
