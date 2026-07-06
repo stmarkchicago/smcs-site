@@ -1,0 +1,110 @@
+/*
+  SMCS Design Tokens — "Alexandrian Classical"
+  Locked palette and type system per the official design directive.
+  Every component reads from these variables — do not hardcode colors
+  or fonts elsewhere.
+*/
+
+:root {
+  /* Alexandrian Classical palette (8 colors, locked) */
+  --color-heritage-blue: #0B2A6F;   /* headers, footer, hero overlays @55%, Inquire CTA */
+  --color-brand-blue: #123EAB;      /* primary links, Admissions strip background */
+  --color-muted-gold: #C8A64E;      /* Apply CTA, accent rules, card top borders, gold cross */
+  --color-warm-ivory: #F7F3EA;      /* page background, broad sections */
+  --color-parchment-white: #FCFBF7; /* cards, reading surfaces, primary header */
+  --color-ink-slate: #26303D;       /* body text on light, identity bar */
+  --color-stone-border: #D8D2C4;    /* borders, dividers, card outlines */
+  --color-coptic-crimson: #7A1F2B;  /* section separator rules, crimson cross */
+
+  /* Type families (locked — three only) */
+  --font-display: "Cormorant Garamond", Georgia, serif;   /* display/italic, >=22px only */
+  --font-body: "EB Garamond", Georgia, serif;              /* body, nav, sub-headings, hero headline, footer */
+  --font-cta: "Source Sans 3", system-ui, sans-serif;      /* CTAs, buttons, utility strip, attribution — weight 600 only */
+
+  /* Locked type scale */
+  --body-size: 18px;
+  --body-line-height: 1.8;
+  --h1-interior: 76px;         /* Cormorant italic */
+  --h2-cormorant: 40px;        /* Cormorant italic */
+  --h2-garamond: 28px;         /* EB Garamond */
+  --cta-size: 13px;            /* Source Sans 3 Bold, uppercase */
+  --cta-letter-spacing: 0.06em;
+
+  /* Rules */
+  --rule-standard: 2px;
+  --rule-page-edge: 4px;
+  --rule-faith-band: 5px;
+
+  /* Layout */
+  --content-max: 1160px;
+  --space-1: 0.5rem;
+  --space-2: 1rem;
+  --space-3: 1.75rem;
+  --space-4: 3rem;
+  --space-5: 5rem;
+  --radius: 0px; /* classical = sharp corners, never rounded */
+}
+
+* { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  margin: 0;
+  background: var(--color-warm-ivory);
+  color: var(--color-ink-slate);
+  font-family: var(--font-body);
+  font-size: var(--body-size);
+  line-height: var(--body-line-height);
+}
+
+h1, h2, h3, h4 {
+  margin: 0 0 var(--space-2);
+  color: var(--color-ink-slate);
+}
+
+/* Cormorant Garamond is display-only and must never render below 22px */
+h1 { font-family: var(--font-display); font-style: italic; font-weight: 500; }
+.h1-interior { font-size: var(--h1-interior); }
+.h2-cormorant { font-family: var(--font-display); font-style: italic; font-size: var(--h2-cormorant); font-weight: 500; margin: 0; }
+.h2-garamond { font-family: var(--font-body); font-size: var(--h2-garamond); font-weight: 600; margin: 0; }
+
+a { color: var(--color-brand-blue); }
+
+.cta-label {
+  font-family: var(--font-cta);
+  font-weight: 600;
+  font-size: var(--cta-size);
+  text-transform: uppercase;
+  letter-spacing: var(--cta-letter-spacing);
+  text-decoration: none;
+  display: inline-block;
+  padding: 12px 28px;
+  border: none;
+  cursor: pointer;
+}
+.cta-inquire { background: var(--color-heritage-blue); color: var(--color-parchment-white); }
+.cta-apply { background: var(--color-muted-gold); color: var(--color-ink-slate); }
+.cta-outline { background: transparent; color: var(--color-ink-slate); border: 1px solid var(--color-ink-slate); }
+
+.crimson-rule { border: none; height: var(--rule-standard); background: var(--color-coptic-crimson); margin: 0; }
+.crimson-rule-thick { border: none; height: var(--rule-page-edge); background: var(--color-coptic-crimson); margin: 0; }
+.crimson-rule-band { border: none; height: var(--rule-faith-band); background: var(--color-coptic-crimson); margin: 0; }
+
+.card {
+  background: var(--color-parchment-white);
+  border: 0.5px solid var(--color-stone-border);
+  border-top: 4px solid var(--color-heritage-blue);
+  padding: var(--space-3);
+}
+.card-gold { border-top-color: var(--color-muted-gold); }
+
+:focus-visible {
+  outline: 2px solid var(--color-brand-blue);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+  html { scroll-behavior: auto; }
+}
