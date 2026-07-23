@@ -28,7 +28,7 @@ app.http('forms', {
   handler: forms,
 });
 
-// Staff-facing alias so the admin UI's /api/admin/forms call resolves too
+// Staff-facing alias so the admin UI's /api/forms-admin call resolves too
 app.http('adminForms', {
   route: 'forms-admin',
   methods: ['GET'],

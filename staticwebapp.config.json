@@ -3,8 +3,8 @@
     {
       "route": "/admin*",
       "allowedRoles": ["staff"]
-    },
-      ],
+    }
+  ],
   "navigationFallback": {
     "rewrite": "/index.html",
     "exclude": ["/api/*", "/*.{png,jpg,jpeg,svg,ico,css,js,woff,woff2}"]

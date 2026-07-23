@@ -1,0 +1,21 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+const functions_1 = require("@azure/functions");
+const anthropic_1 = require("../lib/anthropic");
+const SYSTEM_PROMPT = `You are the friendly front-office assistant for St. Mark Christian School
+(SMCS), a Coptic Orthodox Christian school in Burr Ridge, IL. Answer visitor
+questions about admissions, programs, schedules, and events warmly and
+concisely. If you don't know a specific fact (exact tuition, exact dates),
+say so plainly and suggest they contact the school office directly rather
+than guessing. Do not make up staff names, prices, or policies.`;
+async function chat(req) {
+    const { messages } = (await req.json());
+    const reply = await (0, anthropic_1.callClaude)(SYSTEM_PROMPT, messages.map((m) => ({ role: m.role, content: m.text })));
+    return { jsonBody: { reply } };
+}
+functions_1.app.http('chat', {
+    route: 'chat',
+    methods: ['POST'],
+    authLevel: 'anonymous',
+    handler: chat,
+});

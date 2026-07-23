@@ -16,6 +16,7 @@ import Visit from './pages/Visit';
 import AdminLayout from './admin/AdminLayout';
 import Dashboard from './admin/Dashboard';
 import PagesEditor from './admin/PagesEditor';
+import PageSectionsEditor from './admin/PageSectionsEditor';
 import BlogEditor from './admin/BlogEditor';
 import StaffEditor from './admin/StaffEditor';
 import EventsEditor from './admin/EventsEditor';
@@ -87,6 +88,7 @@ export default function App() {
       <Route path="/admin" element={<AdminLayout />}>
         <Route index element={<Dashboard />} />
         <Route path="pages" element={<PagesEditor />} />
+        <Route path="pages/:slug/sections" element={<PageSectionsEditor />} />
         <Route path="blog" element={<BlogEditor />} />
         <Route path="staff" element={<StaffEditor />} />
         <Route path="events" element={<EventsEditor />} />

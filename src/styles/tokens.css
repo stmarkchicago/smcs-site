@@ -108,3 +108,14 @@ a { color: var(--color-brand-blue); }
   * { animation: none !important; transition: none !important; }
   html { scroll-behavior: auto; }
 }
+
+/* Typography for parsed Markdown block content (additive sections feature) */
+.markdown-content h1, .markdown-content h2, .markdown-content h3 { font-family: var(--font-display); font-style: italic; margin-top: 1.2em; }
+.markdown-content p { margin: 0 0 1em; }
+.markdown-content ul, .markdown-content ol { padding-left: 1.4em; margin: 0 0 1em; }
+.markdown-content li { margin-bottom: 0.3em; }
+.markdown-content a { color: var(--color-brand-blue); }
+.markdown-content img { max-width: 100%; }
+.markdown-content iframe { max-width: 100%; border: none; }
+.markdown-content blockquote { border-left: 3px solid var(--color-muted-gold); margin: 0 0 1em; padding-left: 1em; color: var(--color-ink-slate); }
+.markdown-content code { background: var(--color-warm-ivory); padding: 2px 5px; font-size: 0.9em; }
