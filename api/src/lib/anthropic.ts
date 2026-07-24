@@ -2,9 +2,22 @@
 // Apps application setting — never exposed to the browser, only used
 // server-side inside these Functions.
 
-interface ClaudeMessage { role: 'user' | 'assistant'; content: string; }
+interface ClaudeMessage { role: 'user' | 'assistant'; content: any; }
 
 export async function callClaude(system: string, messages: ClaudeMessage[]): Promise<string> {
+  const data = await callClaudeRaw(system, messages);
+  const textBlock = data.content?.find((b: { type: string }) => b.type === 'text');
+  return textBlock?.text ?? "I wasn't able to come up with a response — please try rephrasing.";
+}
+
+export interface ToolDefinition {
+  name: string;
+  description: string;
+  input_schema: Record<string, unknown>;
+}
+
+// Full raw response (needed for tool-use), used by the propose-and-confirm assistant.
+export async function callClaudeRaw(system: string, messages: ClaudeMessage[], tools?: ToolDefinition[]): Promise<any> {
   const res = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: {
@@ -14,9 +27,10 @@ export async function callClaude(system: string, messages: ClaudeMessage[]): Pro
     },
     body: JSON.stringify({
       model: 'claude-sonnet-4-6',
-      max_tokens: 1000,
+      max_tokens: 1500,
       system,
       messages,
+      ...(tools ? { tools } : {}),
     }),
   });
 
@@ -24,7 +38,5 @@ export async function callClaude(system: string, messages: ClaudeMessage[]): Pro
     throw new Error(`Claude API error: ${res.status} ${await res.text()}`);
   }
 
-  const data = await res.json();
-  const textBlock = data.content?.find((b: { type: string }) => b.type === 'text');
-  return textBlock?.text ?? "I wasn't able to come up with a response — please try rephrasing.";
+  return res.json();
 }
