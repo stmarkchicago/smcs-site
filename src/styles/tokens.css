@@ -114,9 +114,12 @@ a { color: var(--color-brand-blue); }
 .richtext-content h2, .richtext-content h3 { font-family: var(--font-display); font-style: italic; margin-top: 1em; }
 .richtext-content p { margin: 0 0 1em; }
 .richtext-content ul, .richtext-content ol { padding-left: 1.4em; margin: 0 0 1em; }
-.richtext-content img { max-width: 100%; }
 .richtext-content a { color: var(--color-brand-blue); }
 .richtext-content a.cta-label { color: var(--color-ink-slate); text-decoration: none; }
+.richtext-content table { border-collapse: collapse; width: 100%; margin: 0 0 1em; }
+.richtext-content td, .richtext-content th { border: 1px solid var(--color-stone-border); padding: 8px; text-align: left; }
+.richtext-content th { background: var(--color-warm-ivory); font-weight: 600; }
+.richtext-content img { max-width: 100%; height: auto; }
 
 .markdown-content h1, .markdown-content h2, .markdown-content h3 { font-family: var(--font-display); font-style: italic; margin-top: 1.2em; }
 .markdown-content p { margin: 0 0 1em; }
