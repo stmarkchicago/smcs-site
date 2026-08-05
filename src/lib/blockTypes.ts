@@ -50,8 +50,9 @@ export interface ScheduleConfig {
 export interface ExternalLinkConfig {
   heading?: string;
   description?: string;
-  buttonLabel: string;
-  url: string;
+  buttonLabel: string; // kept for backward compatibility with sections created before multi-button support
+  url: string;         // kept for backward compatibility with sections created before multi-button support
+  buttons?: { label: string; url: string }[]; // new: any number of buttons in a row
 }
 
 export interface MarkdownConfig {

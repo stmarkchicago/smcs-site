@@ -2,7 +2,7 @@ import type { GalleryConfig } from '../lib/blockTypes';
 
 export default function GalleryBlock({ config }: { config: GalleryConfig }) {
   return (
-    <section style={{ maxWidth: 'var(--content-max)', margin: '0 auto', padding: 'var(--space-4) var(--space-3)' }}>
+    <section style={{ maxWidth: 'var(--content-max)', margin: '0 auto', padding: '0 var(--space-3)' }}>
       {config.heading && <h2 className="h2-cormorant" style={{ textAlign: 'center' }}>{config.heading}</h2>}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 'var(--space-2)', marginTop: 'var(--space-3)' }}>
         {config.images?.map((img, i) => (

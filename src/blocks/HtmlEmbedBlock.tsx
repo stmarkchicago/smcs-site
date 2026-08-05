@@ -7,7 +7,7 @@ import type { HtmlEmbedConfig } from '../lib/blockTypes';
 export default function HtmlEmbedBlock({ config }: { config: HtmlEmbedConfig }) {
   if (!config.html) return null;
   return (
-    <section style={{ maxWidth: 'var(--content-max)', margin: '0 auto', padding: 'var(--space-4) var(--space-3)' }}>
+    <section style={{ maxWidth: 'var(--content-max)', margin: '0 auto', padding: '0 var(--space-3)' }}>
       {config.heading && <h2 className="h2-cormorant" style={{ textAlign: 'center' }}>{config.heading}</h2>}
       <iframe
         srcDoc={config.html}

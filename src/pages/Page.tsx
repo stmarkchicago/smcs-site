@@ -65,11 +65,15 @@ export default function Page({ slug: fixedSlug }: { slug?: string }) {
           {renderBody(page!.body)}
         </div>
       )}
-      {visibleBlocks.map((block) => {
-        const Component = BLOCK_COMPONENTS[block.type];
-        if (!Component) return null;
-        return <Component key={block.id} config={block.config} />;
-      })}
+      {visibleBlocks.length > 0 && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)', paddingBottom: 'var(--space-5)' }}>
+          {visibleBlocks.map((block) => {
+            const Component = BLOCK_COMPONENTS[block.type];
+            if (!Component) return null;
+            return <Component key={block.id} config={block.config} />;
+          })}
+        </div>
+      )}
     </main>
   );
 }

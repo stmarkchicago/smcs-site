@@ -2,7 +2,7 @@ import type { ContactCardConfig } from '../lib/blockTypes';
 
 export default function ContactCardBlock({ config }: { config: ContactCardConfig }) {
   return (
-    <section style={{ maxWidth: 560, margin: '0 auto', padding: 'var(--space-4) var(--space-3)', textAlign: 'center' }}>
+    <section style={{ maxWidth: 560, margin: '0 auto', padding: '0 var(--space-3)', textAlign: 'center' }}>
       {config.heading && <h2 className="h2-cormorant">{config.heading}</h2>}
       {config.note && <p>{config.note}</p>}
       {config.address && <p style={{ fontWeight: 600 }}>{config.address}</p>}

@@ -2,7 +2,7 @@ import type { ScheduleConfig } from '../lib/blockTypes';
 
 export default function ScheduleBlock({ config }: { config: ScheduleConfig }) {
   return (
-    <section style={{ maxWidth: 720, margin: '0 auto', padding: 'var(--space-4) var(--space-3)' }}>
+    <section style={{ maxWidth: 720, margin: '0 auto', padding: '0 var(--space-3)' }}>
       {config.heading && <h2 className="h2-cormorant" style={{ textAlign: 'center' }}>{config.heading}</h2>}
       {config.days?.map((day, i) => (
         <div key={i} style={{ marginBottom: 'var(--space-3)' }}>
