@@ -1,6 +1,17 @@
 import { useEffect, useState } from 'react';
 import { apiGet } from './api';
 
+export interface HomeContent {
+  heroTagline: string;
+  heroSubtitle: string;
+  heroIntro: string;
+  programsHeading: string;
+  faithHeading: string;
+  faithBody: string;
+  admissionsHeading: string;
+  admissionsBody: string;
+}
+
 export interface SiteSettings {
   phone: string;
   email: string;
@@ -8,12 +19,15 @@ export interface SiteSettings {
   social: { instagram: string; facebook: string; youtube: string; linkedin: string };
   calendlyUrl: string;
   ctaDestinations: { inquire: string; visit: string; apply: string; tuition: string };
+  identityBarItems: string[];
+  home: HomeContent;
 }
 
-// Sensible defaults so the UI (nav CTA, footer) renders immediately without
-// a loading flash, then swaps in the real values from /api/settings once
-// they arrive — which is also what makes these globally editable from
-// /admin/settings without a code change.
+// Sensible defaults so the UI (nav CTA, footer, Home page) renders
+// immediately without a loading flash, then swaps in the real values from
+// /api/settings once they arrive — which is also what makes these globally
+// editable from /admin/settings without a code change. These match the
+// current live copy exactly.
 const DEFAULTS: SiteSettings = {
   phone: '(630) 986-1100',
   email: 'admissions@stmarkchristian.school',
@@ -30,6 +44,22 @@ const DEFAULTS: SiteSettings = {
     visit: '/admissions/visit',
     apply: '/admissions/apply',
     tuition: '/admissions/tuition-scholarships',
+  },
+  identityBarItems: [
+    'Coptic Orthodox',
+    'Early Childhood through Middle School',
+    'Christian Classical Education',
+    'Ancient Faith, Living Tradition',
+  ],
+  home: {
+    heroTagline: 'Ancient Christianity Forming the Whole Child',
+    heroSubtitle: 'Coptic Orthodox · Christian Classical Education',
+    heroIntro: 'A Coptic Orthodox, Christian Classical school in Burr Ridge, Illinois, combining the Montessori method in the earliest years with Christian Classical education as children grow into reason and expression.',
+    programsHeading: 'A Path from Infancy to Adolescence',
+    faithHeading: 'Faith & Formation',
+    faithBody: "Rooted in the Catechetical School of Alexandria and the Coptic Orthodox tradition, our formation is not a subject apart from learning but its foundation — nurturing children toward virtue as the Garden nurtures growth, and sheltering them as the Ark shelters a community of faith.",
+    admissionsHeading: 'Come and See',
+    admissionsBody: "We'd love to welcome your family for a visit and answer your questions about life at St. Mark's.",
   },
 };
 

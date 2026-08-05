@@ -5,6 +5,7 @@ import ContactCardForm from './ContactCardForm';
 import ScheduleForm from './ScheduleForm';
 import ExternalLinkForm from './ExternalLinkForm';
 import MarkdownForm from './MarkdownForm';
+import HtmlEmbedForm from './HtmlEmbedForm';
 
 export const BLOCK_FORMS: Record<BlockType, React.ComponentType<{ config: any; onChange: (c: any) => void }>> = {
   richText: RichTextForm,
@@ -13,4 +14,5 @@ export const BLOCK_FORMS: Record<BlockType, React.ComponentType<{ config: any; o
   schedule: ScheduleForm,
   externalLink: ExternalLinkForm,
   markdown: MarkdownForm,
+  htmlEmbed: HtmlEmbedForm,
 };

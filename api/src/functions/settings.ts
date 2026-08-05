@@ -24,6 +24,26 @@ const DEFAULTS = {
     apply: '/admissions/apply',
     tuition: '/admissions/tuition-scholarships',
   },
+  // The bar of short phrases between the nav and the homepage hero.
+  identityBarItems: [
+    'Coptic Orthodox',
+    'Early Childhood through Middle School',
+    'Christian Classical Education',
+    'Ancient Faith, Living Tradition',
+  ],
+  // Every editable text string on the Home page — matches the current
+  // live copy exactly, so adding these fields changes nothing visually
+  // until staff actually edit them in /admin/settings.
+  home: {
+    heroTagline: 'Ancient Christianity Forming the Whole Child',
+    heroSubtitle: 'Coptic Orthodox · Christian Classical Education',
+    heroIntro: 'A Coptic Orthodox, Christian Classical school in Burr Ridge, Illinois, combining the Montessori method in the earliest years with Christian Classical education as children grow into reason and expression.',
+    programsHeading: 'A Path from Infancy to Adolescence',
+    faithHeading: 'Faith & Formation',
+    faithBody: "Rooted in the Catechetical School of Alexandria and the Coptic Orthodox tradition, our formation is not a subject apart from learning but its foundation — nurturing children toward virtue as the Garden nurtures growth, and sheltering them as the Ark shelters a community of faith.",
+    admissionsHeading: 'Come and See',
+    admissionsBody: "We'd love to welcome your family for a visit and answer your questions about life at St. Mark's.",
+  },
 };
 
 async function settingsHandler(req: HttpRequest): Promise<HttpResponseInit> {
@@ -31,7 +51,20 @@ async function settingsHandler(req: HttpRequest): Promise<HttpResponseInit> {
 
   if (req.method === 'GET') {
     const { resource } = await container.item(SETTINGS_ID, SETTINGS_ID).read();
-    return { jsonBody: resource ?? DEFAULTS };
+    // Merge with defaults so a document saved before a field existed (e.g.
+    // "home" or "identityBarItems") still returns a complete, usable object.
+    return {
+      jsonBody: resource
+        ? {
+            ...DEFAULTS,
+            ...resource,
+            social: { ...DEFAULTS.social, ...(resource.social || {}) },
+            ctaDestinations: { ...DEFAULTS.ctaDestinations, ...(resource.ctaDestinations || {}) },
+            home: { ...DEFAULTS.home, ...(resource.home || {}) },
+            identityBarItems: resource.identityBarItems ?? DEFAULTS.identityBarItems,
+          }
+        : DEFAULTS,
+    };
   }
 
   if (req.method === 'PUT') {

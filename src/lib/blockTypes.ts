@@ -12,7 +12,8 @@ export type BlockType =
   | 'contactCard'
   | 'schedule'
   | 'externalLink'
-  | 'markdown';
+  | 'markdown'
+  | 'htmlEmbed';
 
 export interface Block<C = any> {
   id: string;
@@ -58,6 +59,12 @@ export interface MarkdownConfig {
   markdown: string;
 }
 
+export interface HtmlEmbedConfig {
+  heading?: string;
+  html: string;
+  height?: number;
+}
+
 export const BLOCK_DEFINITIONS: Record<BlockType, { label: string; defaultConfig: any }> = {
   richText: { label: 'Text Section', defaultConfig: { body: '' } as RichTextConfig },
   gallery: { label: 'Photo Gallery', defaultConfig: { images: [] } as GalleryConfig },
@@ -65,4 +72,5 @@ export const BLOCK_DEFINITIONS: Record<BlockType, { label: string; defaultConfig
   schedule: { label: 'Schedule / Lineup', defaultConfig: { days: [] } as ScheduleConfig },
   externalLink: { label: 'External Link Button', defaultConfig: { buttonLabel: 'Learn More', url: '' } as ExternalLinkConfig },
   markdown: { label: 'Markdown / Free-form Content', defaultConfig: { markdown: '' } as MarkdownConfig },
+  htmlEmbed: { label: 'Embedded Form / Widget (e.g. EasyTithe)', defaultConfig: { html: '', height: 700 } as HtmlEmbedConfig },
 };

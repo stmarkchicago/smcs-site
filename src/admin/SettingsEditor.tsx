@@ -52,7 +52,45 @@ export default function SettingsEditor() {
         </label>
       ))}
 
-      <br />
+      <h3>Identity Bar</h3>
+      <p style={{ color: '#666', fontSize: '0.85rem' }}>
+        The strip of short phrases shown between the navigation and the homepage hero. One per line.
+      </p>
+      <textarea
+        value={settings.identityBarItems.join('\n')}
+        onChange={(e) => setSettings({ ...settings, identityBarItems: e.target.value.split('\n') })}
+        style={{ width: '100%' }}
+        rows={5}
+      />
+
+      <h3>Home Page</h3>
+      <p style={{ color: '#666', fontSize: '0.85rem' }}>Every editable text block on the Home page.</p>
+      <label>Hero tagline (large heading)<br />
+        <input value={settings.home.heroTagline} onChange={(e) => setSettings({ ...settings, home: { ...settings.home, heroTagline: e.target.value } })} style={{ width: '100%' }} />
+      </label><br /><br />
+      <label>Hero subtitle (small caps line above the tagline)<br />
+        <input value={settings.home.heroSubtitle} onChange={(e) => setSettings({ ...settings, home: { ...settings.home, heroSubtitle: e.target.value } })} style={{ width: '100%' }} />
+      </label><br /><br />
+      <label>Hero intro paragraph<br />
+        <textarea value={settings.home.heroIntro} onChange={(e) => setSettings({ ...settings, home: { ...settings.home, heroIntro: e.target.value } })} style={{ width: '100%' }} rows={3} />
+      </label><br /><br />
+      <label>Program cards section heading<br />
+        <input value={settings.home.programsHeading} onChange={(e) => setSettings({ ...settings, home: { ...settings.home, programsHeading: e.target.value } })} style={{ width: '100%' }} />
+      </label><br /><br />
+      <label>"Faith & Formation" band heading<br />
+        <input value={settings.home.faithHeading} onChange={(e) => setSettings({ ...settings, home: { ...settings.home, faithHeading: e.target.value } })} style={{ width: '100%' }} />
+      </label><br /><br />
+      <label>"Faith & Formation" band body text<br />
+        <textarea value={settings.home.faithBody} onChange={(e) => setSettings({ ...settings, home: { ...settings.home, faithBody: e.target.value } })} style={{ width: '100%' }} rows={3} />
+      </label><br /><br />
+      <label>Admissions strip heading<br />
+        <input value={settings.home.admissionsHeading} onChange={(e) => setSettings({ ...settings, home: { ...settings.home, admissionsHeading: e.target.value } })} style={{ width: '100%' }} />
+      </label><br /><br />
+      <label>Admissions strip body text<br />
+        <textarea value={settings.home.admissionsBody} onChange={(e) => setSettings({ ...settings, home: { ...settings.home, admissionsBody: e.target.value } })} style={{ width: '100%' }} rows={2} />
+      </label>
+
+      <br /><br />
       <button onClick={save} disabled={saving}>{saving ? 'Saving…' : 'Save Settings'}</button>
       {saved && <span style={{ marginLeft: 12, color: 'green' }}>Saved.</span>}
     </div>

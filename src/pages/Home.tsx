@@ -18,6 +18,7 @@ const programs = [
 
 export default function Home() {
   const settings = useSettings();
+  const home = settings.home;
   const [slides, setSlides] = useState<Slide[]>([]);
   const [slideIndex, setSlideIndex] = useState(0);
   const [testimonials, setTestimonials] = useState<Testimonial[]>([]);
@@ -38,14 +39,12 @@ export default function Home() {
   return (
     <main>
       <Hero
-        title="Ancient Christianity Forming the Whole Child"
-        subtitle="Coptic Orthodox · Christian Classical Education"
+        title={home.heroTagline}
+        subtitle={home.heroSubtitle}
         imageUrl={activeSlide?.imageUrl}
       >
         <p style={{ color: 'var(--color-parchment-white)', fontFamily: 'var(--font-body)', fontSize: 19, maxWidth: 620, margin: '16px auto 28px' }}>
-          A Coptic Orthodox, Christian Classical school in Burr Ridge, Illinois, combining the
-          Montessori method in the earliest years with Christian Classical education as children
-          grow into reason and expression.
+          {home.heroIntro}
         </p>
         <div style={{ display: 'flex', gap: 14, justifyContent: 'center', flexWrap: 'wrap' }}>
           <a href={settings.calendlyUrl} target="_blank" rel="noreferrer" className="cta-label cta-inquire">Inquire</a>
@@ -56,7 +55,7 @@ export default function Home() {
 
       {/* Program cards */}
       <section style={{ maxWidth: 'var(--content-max)', margin: '0 auto', padding: 'var(--space-5) var(--space-3)' }}>
-        <h2 className="h2-cormorant" style={{ textAlign: 'center', marginBottom: 'var(--space-4)' }}>A Path from Infancy to Adolescence</h2>
+        <h2 className="h2-cormorant" style={{ textAlign: 'center', marginBottom: 'var(--space-4)' }}>{home.programsHeading}</h2>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 'var(--space-3)' }}>
           {programs.map((p) => (
             <Link key={p.to} to={p.to} className="card" style={{ textDecoration: 'none', color: 'var(--color-ink-slate)', display: 'block' }}>
@@ -73,13 +72,8 @@ export default function Home() {
         <hr className="crimson-rule-band" />
         <div style={{ maxWidth: 720, margin: '0 auto', padding: 'var(--space-5) var(--space-3)', textAlign: 'center' }}>
           <CopticCrossMark size={42} color="var(--color-coptic-crimson)" />
-          <h2 className="h2-cormorant" style={{ color: 'var(--color-parchment-white)', margin: 'var(--space-2) 0' }}>Faith & Formation</h2>
-          <p style={{ opacity: 0.9 }}>
-            Rooted in the Catechetical School of Alexandria and the Coptic Orthodox tradition,
-            our formation is not a subject apart from learning but its foundation — nurturing
-            children toward virtue as the Garden nurtures growth, and sheltering them as the Ark
-            shelters a community of faith.
-          </p>
+          <h2 className="h2-cormorant" style={{ color: 'var(--color-parchment-white)', margin: 'var(--space-2) 0' }}>{home.faithHeading}</h2>
+          <p style={{ opacity: 0.9 }}>{home.faithBody}</p>
           <Link to="/formation/our-coptic-orthodox-faith" style={{ color: 'var(--color-muted-gold)' }}>Learn about our Formation →</Link>
         </div>
         <hr className="crimson-rule-band" />
@@ -104,10 +98,8 @@ export default function Home() {
 
       {/* Admissions strip — Brand Blue background */}
       <section style={{ background: 'var(--color-brand-blue)', color: 'var(--color-parchment-white)', textAlign: 'center', padding: 'var(--space-5) var(--space-3)' }}>
-        <h2 className="h2-cormorant" style={{ color: 'var(--color-parchment-white)' }}>Come and See</h2>
-        <p style={{ maxWidth: 480, margin: 'var(--space-2) auto var(--space-3)' }}>
-          We'd love to welcome your family for a visit and answer your questions about life at St. Mark's.
-        </p>
+        <h2 className="h2-cormorant" style={{ color: 'var(--color-parchment-white)' }}>{home.admissionsHeading}</h2>
+        <p style={{ maxWidth: 480, margin: 'var(--space-2) auto var(--space-3)' }}>{home.admissionsBody}</p>
         <div style={{ display: 'flex', gap: 14, justifyContent: 'center', flexWrap: 'wrap' }}>
           <a href={settings.calendlyUrl} target="_blank" rel="noreferrer" className="cta-label cta-inquire">Inquire</a>
           <Link to={settings.ctaDestinations.tuition} className="cta-label cta-apply">Tuition & Scholarships</Link>

@@ -5,6 +5,7 @@ import ContactCardBlock from './ContactCardBlock';
 import ScheduleBlock from './ScheduleBlock';
 import ExternalLinkBlock from './ExternalLinkBlock';
 import MarkdownBlock from './MarkdownBlock';
+import HtmlEmbedBlock from './HtmlEmbedBlock';
 
 export const BLOCK_COMPONENTS: Record<BlockType, React.ComponentType<{ config: any }>> = {
   richText: RichTextBlock,
@@ -13,4 +14,5 @@ export const BLOCK_COMPONENTS: Record<BlockType, React.ComponentType<{ config: a
   schedule: ScheduleBlock,
   externalLink: ExternalLinkBlock,
   markdown: MarkdownBlock,
+  htmlEmbed: HtmlEmbedBlock,
 };

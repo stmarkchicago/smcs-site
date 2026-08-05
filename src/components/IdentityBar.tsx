@@ -1,11 +1,9 @@
-const proofPoints = [
-  'Coptic Orthodox',
-  'Early Childhood through Middle School',
-  'Christian Classical Education',
-  'Ancient Faith, Living Tradition',
-];
+import { useSettings } from '../lib/useSettings';
 
 export default function IdentityBar() {
+  const settings = useSettings();
+  const proofPoints = settings.identityBarItems;
+
   return (
     <div style={{ background: 'var(--color-ink-slate)', color: 'var(--color-warm-ivory)' }}>
       <div
