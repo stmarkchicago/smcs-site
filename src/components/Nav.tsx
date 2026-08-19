@@ -62,7 +62,7 @@ export default function Nav() {
       <div style={{ maxWidth: 'var(--content-max)', margin: '0 auto', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 20px' }}>
         <Link to="/" style={{ display: 'flex', alignItems: 'center', gap: 10, textDecoration: 'none' }}>
           <img
-            src="https://images.squarespace-cdn.com/content/v1/618c8a95840ff92f53b47dbe/65173472-5d3c-40a5-8028-c4578ba859a7/New+Logo.png"
+            src={settings.logoUrl || 'https://images.squarespace-cdn.com/content/v1/618c8a95840ff92f53b47dbe/65173472-5d3c-40a5-8028-c4578ba859a7/New+Logo.png'}
             alt="St. Mark Christian School crest"
             style={{ height: 44, width: 'auto' }}
           />

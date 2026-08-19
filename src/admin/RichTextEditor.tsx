@@ -1,7 +1,8 @@
-import { useEditor, EditorContent, Extension } from '@tiptap/react';
+import { useEditor, EditorContent, Extension, Mark } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Underline from '@tiptap/extension-underline';
 import { TextStyle } from '@tiptap/extension-text-style';
+import { Color } from '@tiptap/extension-color';
 import FontFamily from '@tiptap/extension-font-family';
 import TextAlign from '@tiptap/extension-text-align';
 import Link from '@tiptap/extension-link';
@@ -12,6 +13,26 @@ import { TableHeader } from '@tiptap/extension-table-header';
 import { TableCell } from '@tiptap/extension-table-cell';
 import { useState } from 'react';
 import { apiSend } from '../lib/api';
+
+// Not in Tiptap's free core packages — a simple toggleable mark that
+// applies the CSS small-caps font variant to selected text.
+const SmallCaps = Mark.create({
+  name: 'smallCaps',
+  parseHTML() {
+    return [{ style: 'font-variant: small-caps' }];
+  },
+  renderHTML() {
+    return ['span', { style: 'font-variant: small-caps' }, 0];
+  },
+  addCommands() {
+    return {
+      toggleSmallCaps:
+        () =>
+        ({ commands }: any) =>
+          commands.toggleMark(this.name),
+    } as any;
+  },
+});
 
 // Tiptap's core packages don't ship a font-size mark, but extending
 // TextStyle with one is the standard, documented way to add it.
@@ -108,7 +129,14 @@ const Indent = Extension.create({
   },
 });
 
-// Adds a "width" attribute so inserted/resized images keep their size.
+// Adds "width" and "align" attributes so inserted/resized images keep
+// their size and position. Alignment needs its own handling here because
+// text-align doesn't affect a block-level image itself — centering an
+// image requires setting its own display/margin, not the container's.
+// Both attributes are combined into one inline style here (rather than
+// each returning their own "style" key from addAttributes), since Tiptap
+// merges attribute results by overwriting duplicate keys, not combining
+// them — doing it that way would silently drop one of the two styles.
 const Image = ImageExtension.extend({
   addAttributes() {
     return {
@@ -116,12 +144,28 @@ const Image = ImageExtension.extend({
       width: {
         default: null,
         parseHTML: (element: HTMLElement) => element.style.width || element.getAttribute('width'),
-        renderHTML: (attributes: { width?: string }) => {
-          if (!attributes.width) return {};
-          return { style: `width: ${attributes.width}` };
-        },
+        renderHTML: () => ({}),
+      },
+      align: {
+        default: null,
+        parseHTML: (element: HTMLElement) => element.getAttribute('data-align'),
+        renderHTML: () => ({}),
       },
     };
+  },
+  renderHTML({ node, HTMLAttributes }) {
+    const styleByAlign: Record<string, string> = {
+      left: 'display: block; margin: 0 auto 0 0;',
+      center: 'display: block; margin: 0 auto;',
+      right: 'display: block; margin: 0 0 0 auto;',
+    };
+    const widthStyle = node.attrs.width ? `width: ${node.attrs.width};` : '';
+    const alignStyle = node.attrs.align ? styleByAlign[node.attrs.align] : '';
+    const style = [widthStyle, alignStyle].filter(Boolean).join(' ');
+    return [
+      'img',
+      { ...HTMLAttributes, ...(style ? { style } : {}), ...(node.attrs.align ? { 'data-align': node.attrs.align } : {}) },
+    ];
   },
 });
 
@@ -172,6 +216,8 @@ export default function RichTextEditor({ value, onChange }: Props) {
       Underline,
       FontSize,
       FontFamily,
+      Color,
+      SmallCaps,
       LineHeight,
       Indent,
       TextAlign.configure({ types: ['heading', 'paragraph'] }),
@@ -210,6 +256,14 @@ export default function RichTextEditor({ value, onChange }: Props) {
     editor!.chain().focus().updateAttributes('image', { width: width || null }).run();
   }
 
+  function setAlign(align: 'left' | 'center' | 'right') {
+    if (editor!.isActive('image')) {
+      editor!.chain().focus().updateAttributes('image', { align }).run();
+    } else {
+      editor!.chain().focus().setTextAlign(align).run();
+    }
+  }
+
   function addLink() {
     const url = window.prompt('Link URL:', 'https://');
     if (url) editor!.chain().focus().setLink({ href: url }).run();
@@ -243,6 +297,18 @@ export default function RichTextEditor({ value, onChange }: Props) {
         <button type="button" style={btn(editor.isActive('bold'))} onClick={() => editor.chain().focus().toggleBold().run()}><strong>B</strong></button>
         <button type="button" style={btn(editor.isActive('italic'))} onClick={() => editor.chain().focus().toggleItalic().run()}><em>I</em></button>
         <button type="button" style={btn(editor.isActive('underline'))} onClick={() => editor.chain().focus().toggleUnderline().run()}><u>U</u></button>
+        <button type="button" style={btn((editor.isActive('smallCaps' as any)))} onClick={() => (editor.chain().focus() as any).toggleSmallCaps().run()} title="Small caps">Aa</button>
+        <button type="button" style={btn(editor.isActive('blockquote'))} onClick={() => editor.chain().focus().toggleBlockquote().run()} title="Quote">" Quote</button>
+
+        <label title="Text color" style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 13 }}>
+          Color
+          <input
+            type="color"
+            onChange={(e) => editor.chain().focus().setColor(e.target.value).run()}
+            style={{ width: 28, height: 24, padding: 0, border: '1px solid #ccc' }}
+          />
+          <button type="button" style={{ ...btn(false), padding: '2px 6px' }} onClick={() => editor.chain().focus().unsetColor().run()}>✕</button>
+        </label>
 
         <select
           value=""
@@ -267,9 +333,9 @@ export default function RichTextEditor({ value, onChange }: Props) {
           {LINE_HEIGHT_OPTIONS.map((l) => <option key={l.value} value={l.value}>{l.label}</option>)}
         </select>
 
-        <button type="button" style={btn(editor.isActive({ textAlign: 'left' }))} onClick={() => editor.chain().focus().setTextAlign('left').run()}>⯇</button>
-        <button type="button" style={btn(editor.isActive({ textAlign: 'center' }))} onClick={() => editor.chain().focus().setTextAlign('center').run()}>≡</button>
-        <button type="button" style={btn(editor.isActive({ textAlign: 'right' }))} onClick={() => editor.chain().focus().setTextAlign('right').run()}>⯈</button>
+        <button type="button" style={btn(editor.isActive('image') ? editor.getAttributes('image').align === 'left' : editor.isActive({ textAlign: 'left' }))} onClick={() => setAlign('left')}>⯇</button>
+        <button type="button" style={btn(editor.isActive('image') ? editor.getAttributes('image').align === 'center' : editor.isActive({ textAlign: 'center' }))} onClick={() => setAlign('center')}>≡</button>
+        <button type="button" style={btn(editor.isActive('image') ? editor.getAttributes('image').align === 'right' : editor.isActive({ textAlign: 'right' }))} onClick={() => setAlign('right')}>⯈</button>
 
         <button type="button" style={btn(false)} onClick={() => (editor.chain().focus() as any).outdent().run()} title="Decrease indent">⇤ Indent</button>
         <button type="button" style={btn(false)} onClick={() => (editor.chain().focus() as any).indent().run()} title="Increase indent">⇥ Indent</button>

@@ -117,6 +117,24 @@ a { color: var(--color-brand-blue); }
 .richtext-content a { color: var(--color-brand-blue); }
 .richtext-content a.cta-label { color: var(--color-ink-slate); text-decoration: none; }
 .richtext-content table { border-collapse: collapse; width: 100%; margin: 0 0 1em; }
+.richtext-content blockquote {
+  border: 1px solid var(--color-muted-gold);
+  border-left: 4px solid var(--color-coptic-crimson);
+  background: var(--color-warm-ivory);
+  padding: var(--space-2) var(--space-3);
+  margin: 0 0 1em;
+  font-family: var(--font-display);
+  font-style: italic;
+  color: var(--color-ink-slate);
+}
+.richtext-content blockquote p { margin: 0; }
+
+/* Applied to any section given a Navy background — flips text/heading/link
+   colors for readability, since the default colors assume a light page bg. */
+.section-on-dark, .section-on-dark h1, .section-on-dark h2, .section-on-dark h3, .section-on-dark h4 {
+  color: var(--color-parchment-white);
+}
+.section-on-dark a:not(.cta-label) { color: var(--color-muted-gold); }
 .richtext-content td, .richtext-content th { border: 1px solid var(--color-stone-border); padding: 8px; text-align: left; }
 .richtext-content th { background: var(--color-warm-ivory); font-weight: 600; }
 .richtext-content img { max-width: 100%; height: auto; }

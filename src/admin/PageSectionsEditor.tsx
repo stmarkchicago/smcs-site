@@ -72,6 +72,10 @@ export default function PageSectionsEditor() {
     setBlocks(blocks.map((b) => (b.id === id ? { ...b, config } : b)));
   }
 
+  function updateBlockBackground(id: string, background: any) {
+    setBlocks(blocks.map((b) => (b.id === id ? { ...b, background } : b)));
+  }
+
   function addBlock() {
     const def = BLOCK_DEFINITIONS[addingType];
     const newBlock: Block = { id: randomId(), type: addingType, visible: true, config: { ...def.defaultConfig } };
@@ -121,6 +125,7 @@ export default function PageSectionsEditor() {
                 onToggleExpand={() => setExpandedId(expandedId === block.id ? null : block.id)}
                 onRemove={() => removeBlock(block.id)}
                 onConfigChange={(c) => updateBlockConfig(block.id, c)}
+                onBackgroundChange={(bg) => updateBlockBackground(block.id, bg)}
               />
             ))}
           </div>

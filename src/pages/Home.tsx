@@ -2,9 +2,13 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { apiGet } from '../lib/api';
 import { useSettings } from '../lib/useSettings';
+import type { HomeButton } from '../lib/useSettings';
 import Hero from '../components/Hero';
 import CrossDividerBand from '../components/CrossDividerBand';
 import { CopticCrossMark } from '../components/OrnamentalArt';
+import type { Block } from '../lib/blockTypes';
+import { sectionBackgroundStyle } from '../lib/blockTypes';
+import { BLOCK_COMPONENTS } from '../blocks';
 
 interface Slide { id: string; imageUrl: string; title: string; subtitle?: string; }
 interface Testimonial { id: string; quote: string; attribution: string; }
@@ -16,16 +20,38 @@ const programs = [
   { title: 'Upper Elementary', to: '/programs/upper-elementary' },
 ];
 
+const BUTTON_CLASS: Record<HomeButton['style'], string> = {
+  primary: 'cta-inquire',
+  outline: 'cta-outline',
+  gold: 'cta-apply',
+};
+
+function HomeButtonLink({ button, calendlyUrl }: { button: HomeButton; calendlyUrl: string }) {
+  const className = `cta-label ${BUTTON_CLASS[button.style] ?? 'cta-inquire'}`;
+  if (button.url === 'CALENDLY') {
+    return <a href={calendlyUrl} target="_blank" rel="noreferrer" className={className}>{button.label}</a>;
+  }
+  if (button.url.startsWith('/')) {
+    return <Link to={button.url} className={className}>{button.label}</Link>;
+  }
+  return <a href={button.url} target="_blank" rel="noreferrer" className={className}>{button.label}</a>;
+}
+
 export default function Home() {
   const settings = useSettings();
   const home = settings.home;
   const [slides, setSlides] = useState<Slide[]>([]);
   const [slideIndex, setSlideIndex] = useState(0);
   const [testimonials, setTestimonials] = useState<Testimonial[]>([]);
+  const [homeBlocks, setHomeBlocks] = useState<Block[]>([]);
 
   useEffect(() => {
     apiGet<Slide[]>('/heroSlides').then(setSlides).catch(() => {});
     apiGet<Testimonial[]>('/testimonials').then(setTestimonials).catch(() => {});
+    // Optional additional sections attached to a "home" page record, added
+    // the same way as any other page's Additional Sections — if none
+    // exists yet, this fails quietly and nothing extra renders.
+    apiGet<{ blocks?: Block[] }>('/pages/home').then((p) => setHomeBlocks(p.blocks ?? [])).catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -35,6 +61,11 @@ export default function Home() {
   }, [slides]);
 
   const activeSlide = slides[slideIndex];
+  const visibleHomeBlocks = homeBlocks.filter((b) => b.visible);
+  const crossIcon = (size: number, color: string) =>
+    settings.crossImageUrl
+      ? <img src={settings.crossImageUrl} alt="" style={{ width: size, height: size, display: 'inline-block' }} />
+      : <CopticCrossMark size={size} color={color} />;
 
   return (
     <main>
@@ -47,9 +78,7 @@ export default function Home() {
           {home.heroIntro}
         </p>
         <div style={{ display: 'flex', gap: 14, justifyContent: 'center', flexWrap: 'wrap' }}>
-          <a href={settings.calendlyUrl} target="_blank" rel="noreferrer" className="cta-label cta-inquire">Inquire</a>
-          <Link to={settings.ctaDestinations.visit} className="cta-label cta-outline" style={{ color: 'var(--color-parchment-white)', borderColor: 'var(--color-parchment-white)' }}>Visit</Link>
-          <Link to={settings.ctaDestinations.apply} className="cta-label cta-apply">Apply</Link>
+          {(home.heroButtons ?? []).map((b, i) => <HomeButtonLink key={i} button={b} calendlyUrl={settings.calendlyUrl} />)}
         </div>
       </Hero>
 
@@ -65,13 +94,31 @@ export default function Home() {
         </div>
       </section>
 
+      {/* Optional Additional Sections — staff-added buttons, images, colored
+          sections, etc., via /admin/pages/home just like any other page */}
+      {visibleHomeBlocks.length > 0 && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)', paddingBottom: 'var(--space-4)' }}>
+          {visibleHomeBlocks.map((block) => {
+            const Component = BLOCK_COMPONENTS[block.type];
+            if (!Component) return null;
+            const { background, className } = sectionBackgroundStyle(block.background);
+            const hasColor = block.background && block.background !== 'none';
+            return (
+              <div key={block.id} className={className} style={{ background, padding: hasColor ? 'var(--space-4) 0' : undefined }}>
+                <Component config={block.config} />
+              </div>
+            );
+          })}
+        </div>
+      )}
+
       <CrossDividerBand />
 
       {/* Faith & Formation band — 5px crimson framing, 42px cross anchor */}
       <section style={{ background: 'var(--color-ink-slate)', color: 'var(--color-warm-ivory)' }}>
         <hr className="crimson-rule-band" />
         <div style={{ maxWidth: 720, margin: '0 auto', padding: 'var(--space-5) var(--space-3)', textAlign: 'center' }}>
-          <CopticCrossMark size={42} color="var(--color-coptic-crimson)" />
+          {crossIcon(42, 'var(--color-coptic-crimson)')}
           <h2 className="h2-cormorant" style={{ color: 'var(--color-parchment-white)', margin: 'var(--space-2) 0' }}>{home.faithHeading}</h2>
           <p style={{ opacity: 0.9 }}>{home.faithBody}</p>
           <Link to="/formation/our-coptic-orthodox-faith" style={{ color: 'var(--color-muted-gold)' }}>Learn about our Formation →</Link>
@@ -101,8 +148,7 @@ export default function Home() {
         <h2 className="h2-cormorant" style={{ color: 'var(--color-parchment-white)' }}>{home.admissionsHeading}</h2>
         <p style={{ maxWidth: 480, margin: 'var(--space-2) auto var(--space-3)' }}>{home.admissionsBody}</p>
         <div style={{ display: 'flex', gap: 14, justifyContent: 'center', flexWrap: 'wrap' }}>
-          <a href={settings.calendlyUrl} target="_blank" rel="noreferrer" className="cta-label cta-inquire">Inquire</a>
-          <Link to={settings.ctaDestinations.tuition} className="cta-label cta-apply">Tuition & Scholarships</Link>
+          {(home.admissionsButtons ?? []).map((b, i) => <HomeButtonLink key={i} button={b} calendlyUrl={settings.calendlyUrl} />)}
         </div>
       </section>
     </main>

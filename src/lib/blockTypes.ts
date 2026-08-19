@@ -15,11 +15,34 @@ export type BlockType =
   | 'markdown'
   | 'htmlEmbed';
 
+export type SectionBackground = 'none' | 'ivory' | 'navy' | 'gold';
+
+export const SECTION_BACKGROUND_OPTIONS: { label: string; value: SectionBackground }[] = [
+  { label: 'None (page background)', value: 'none' },
+  { label: 'Ivory', value: 'ivory' },
+  { label: 'Navy', value: 'navy' },
+  { label: 'Gold Tint', value: 'gold' },
+];
+
+export function sectionBackgroundStyle(bg?: SectionBackground): { background: string; className?: string } {
+  switch (bg) {
+    case 'ivory':
+      return { background: 'var(--color-warm-ivory)' };
+    case 'navy':
+      return { background: 'var(--color-heritage-blue)', className: 'section-on-dark' };
+    case 'gold':
+      return { background: 'rgba(200, 166, 78, 0.14)' };
+    default:
+      return { background: 'transparent' };
+  }
+}
+
 export interface Block<C = any> {
   id: string;
   type: BlockType;
   visible: boolean;
   config: C;
+  background?: SectionBackground;
 }
 
 export interface RichTextConfig {

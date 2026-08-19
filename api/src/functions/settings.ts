@@ -31,6 +31,8 @@ const DEFAULTS = {
     'Christian Classical Education',
     'Ancient Faith, Living Tradition',
   ],
+  logoUrl: '',
+  crossImageUrl: '',
   // Every editable text string on the Home page — matches the current
   // live copy exactly, so adding these fields changes nothing visually
   // until staff actually edit them in /admin/settings.
@@ -38,11 +40,20 @@ const DEFAULTS = {
     heroTagline: 'Ancient Christianity Forming the Whole Child',
     heroSubtitle: 'Coptic Orthodox · Christian Classical Education',
     heroIntro: 'A Coptic Orthodox, Christian Classical school in Burr Ridge, Illinois, combining the Montessori method in the earliest years with Christian Classical education as children grow into reason and expression.',
+    heroButtons: [
+      { label: 'Inquire', url: 'CALENDLY', style: 'primary' },
+      { label: 'Visit', url: '/admissions/visit', style: 'outline' },
+      { label: 'Apply', url: '/admissions/apply', style: 'gold' },
+    ],
     programsHeading: 'A Path from Infancy to Adolescence',
     faithHeading: 'Faith & Formation',
     faithBody: "Rooted in the Catechetical School of Alexandria and the Coptic Orthodox tradition, our formation is not a subject apart from learning but its foundation — nurturing children toward virtue as the Garden nurtures growth, and sheltering them as the Ark shelters a community of faith.",
     admissionsHeading: 'Come and See',
     admissionsBody: "We'd love to welcome your family for a visit and answer your questions about life at St. Mark's.",
+    admissionsButtons: [
+      { label: 'Inquire', url: 'CALENDLY', style: 'primary' },
+      { label: 'Tuition & Scholarships', url: '/admissions/tuition-scholarships', style: 'gold' },
+    ],
   },
 };
 
@@ -52,7 +63,8 @@ async function settingsHandler(req: HttpRequest): Promise<HttpResponseInit> {
   if (req.method === 'GET') {
     const { resource } = await container.item(SETTINGS_ID, SETTINGS_ID).read();
     // Merge with defaults so a document saved before a field existed (e.g.
-    // "home" or "identityBarItems") still returns a complete, usable object.
+    // "home", "logoUrl", or the button arrays) still returns a complete,
+    // usable object.
     return {
       jsonBody: resource
         ? {
@@ -60,8 +72,15 @@ async function settingsHandler(req: HttpRequest): Promise<HttpResponseInit> {
             ...resource,
             social: { ...DEFAULTS.social, ...(resource.social || {}) },
             ctaDestinations: { ...DEFAULTS.ctaDestinations, ...(resource.ctaDestinations || {}) },
-            home: { ...DEFAULTS.home, ...(resource.home || {}) },
+            home: {
+              ...DEFAULTS.home,
+              ...(resource.home || {}),
+              heroButtons: resource.home?.heroButtons ?? DEFAULTS.home.heroButtons,
+              admissionsButtons: resource.home?.admissionsButtons ?? DEFAULTS.home.admissionsButtons,
+            },
             identityBarItems: resource.identityBarItems ?? DEFAULTS.identityBarItems,
+            logoUrl: resource.logoUrl ?? DEFAULTS.logoUrl,
+            crossImageUrl: resource.crossImageUrl ?? DEFAULTS.crossImageUrl,
           }
         : DEFAULTS,
     };

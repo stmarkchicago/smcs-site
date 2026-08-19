@@ -4,6 +4,7 @@ import { apiGet } from '../lib/api';
 import Hero from '../components/Hero';
 import Breadcrumbs from '../components/Breadcrumbs';
 import type { Block } from '../lib/blockTypes';
+import { sectionBackgroundStyle } from '../lib/blockTypes';
 import { BLOCK_COMPONENTS } from '../blocks';
 
 interface PageContent {
@@ -70,7 +71,13 @@ export default function Page({ slug: fixedSlug }: { slug?: string }) {
           {visibleBlocks.map((block) => {
             const Component = BLOCK_COMPONENTS[block.type];
             if (!Component) return null;
-            return <Component key={block.id} config={block.config} />;
+            const { background, className } = sectionBackgroundStyle(block.background);
+            const hasColor = block.background && block.background !== 'none';
+            return (
+              <div key={block.id} className={className} style={{ background, padding: hasColor ? 'var(--space-4) 0' : undefined }}>
+                <Component config={block.config} />
+              </div>
+            );
           })}
         </div>
       )}
