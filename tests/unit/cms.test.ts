@@ -91,7 +91,8 @@ describe("collections", () => {
     const records = (await repo.listRecords("staff")).filter((r) => r.active);
     const block = resolveBlock({ type: "staff-grid", fields: { source: "staff" }, items: [] } as never, { staff: records, news: [], events: [], voices: [], testimonials: [] });
     expect(block.items!.map((i) => (i as { name: string }).name)).toEqual(["A", "B"]);
-    expect((block.items![0] as { alt: string }).alt).toBe("Portrait of A.");
+    // the CMS's own fields stay out of the item; the staff-grid block supplies the default alt text
+    expect(Object.keys(block.items![0])).toEqual(["name", "role", "group"]);
   });
   it("rejects a record missing a required field", async () => {
     await expect(saveRecord(user, "staff", null, { role: "r" })).rejects.toBeInstanceOf(CmsError);

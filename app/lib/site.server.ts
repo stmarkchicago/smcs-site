@@ -47,5 +47,5 @@ export async function getRedirect(pathname: string): Promise<string | undefined>
 
 /** "Page - St. Mark Christian School"; the homepage carries its own full title. */
 export function pageTitle(page: Page, settings: SiteSettings): string {
-  return page.path === "/" ? settings.homeTitle : page.title + settings.titleSuffix;
+  return page.path === "/" ? settings.homeTitle : `${page.title} ${settings.titleSuffix.trim()}`;
 }

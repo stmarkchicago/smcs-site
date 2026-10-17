@@ -5,6 +5,7 @@ import type { Page, SiteSettings } from "~/lib/types";
 import { Header } from "~/components/Header";
 import { Footer } from "~/components/Footer";
 import siteCss from "./site.css?url";
+import vendorCss from "./themes/vendor.css?url";
 import adminCss from "./admin.css?url";
 
 export async function loader() {
@@ -51,6 +52,18 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const pageData = splat ?? home ?? preview;
   // Every page opens with a dark hero, so the header starts transparent over it (directive §6.2).
   const bodyClass = pageData ? `page-${pageData.page.slug} has-dark-hero` : undefined;
+  // The theme: template 1's look (vendor) or the school's directive palette (classical); its tokens
+  // come from the settings so an administrator can tune them without a build.
+  const theme = (settings as { theme?: { name?: string; tokens?: Record<string, string> } } | undefined)?.theme;
+  const themeName = theme?.name === "classical" ? "classical" : "vendor";
+  const themeCss = themeName === "vendor" ? vendorCss : siteCss;
+  const fontsCss = themeName === "vendor" ? "/fonts/fonts-vendor.css" : "/fonts/fonts.css";
+  const tokenCss = theme?.tokens
+    ? `:root{${Object.entries(theme.tokens)
+        .filter(([k, v]) => /^[a-z0-9-]+$/.test(k) && /^[#a-zA-Z0-9(),.% -]+$/.test(v))
+        .map(([k, v]) => `--${k}:${v}`)
+        .join(";")}}`
+    : "";
   if (isAdmin) {
     // The CMS: its own stylesheet, and the React runtime for its forms.
     return (
@@ -73,14 +86,15 @@ export function Layout({ children }: { children: React.ReactNode }) {
     );
   }
   return (
-    <html lang="en">
+    <html lang="en" data-theme={themeName}>
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <Meta />
         <Links />
-        <link rel="stylesheet" href={siteCss} />
-        <link rel="stylesheet" href="/fonts/fonts.css" />
+        <link rel="stylesheet" href={themeCss} />
+        <link rel="stylesheet" href={fontsCss} />
+        {tokenCss && <style data-theme={themeName} dangerouslySetInnerHTML={{ __html: tokenCss }} />}
         {preview && <link rel="stylesheet" href={adminCss} />}
         <link rel="icon" href="/images/crest.png" type="image/png" />
         <script dangerouslySetInnerHTML={{ __html: 'document.documentElement.className = "js";' }} />

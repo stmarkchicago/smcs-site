@@ -88,7 +88,7 @@ test("a staff record added in the collection appears on the Faculty & Staff page
   await page.locator("#f-role").fill("Test Role");
   await page.locator("#f-group").selectOption("Support Staff");
   await page.locator("#f-photo").fill("images/staff-walley-robert.jpg");
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.locator(".notice.ok")).toContainText("Test Teacher");
   const live = await (await request.get("/about/faculty-staff")).text();
   expect(live).toContain("Test Teacher");
@@ -107,23 +107,24 @@ test("a staff record added in the collection appears on the Faculty & Staff page
 test("the caption switch in the settings shows and hides the provisional captions", async ({ page, request }) => {
   await signIn(page);
   await page.goto("/admin/settings");
-  await page.locator('input[name="showProvisionalCaptions"]').check();
-  await page.getByRole("button", { name: "Save settings" }).click();
-  await expect(page.locator(".notice.ok")).toContainText("Settings saved");
+  await expect(page).toHaveURL(/\/admin\/objects\/site\/site$/);
+  await page.locator('input[name="f.showProvisionalCaptions"]').check();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.locator(".notice.ok")).toContainText("Saved and live");
   expect(await (await request.get("/")).text()).toContain('class="prov"');
-  await page.locator('input[name="showProvisionalCaptions"]').uncheck();
-  await page.getByRole("button", { name: "Save settings" }).click();
-  await expect(page.locator(".notice.ok")).toContainText("Settings saved");
+  await page.locator('input[name="f.showProvisionalCaptions"]').uncheck();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.locator(".notice.ok")).toContainText("Saved and live");
   expect(await (await request.get("/")).text()).not.toContain('class="prov"');
 });
 
 test("the settings reject a FACTS address that carries a session query", async ({ page }) => {
   await signIn(page);
   await page.goto("/admin/settings");
-  const field = page.locator('input[name="facts.inquiryForm"]');
+  const field = page.locator('input[name="f.facts.inquiryForm"]');
   const good = await field.inputValue();
   await field.fill(good + "&sessionId=abc");
-  await page.getByRole("button", { name: "Save settings" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.locator(".notice.error")).toContainText("without the session query");
 });
 
@@ -150,6 +151,39 @@ test("an upload needs alt text, lands in the library, is served from the site, a
   await page.getByRole("button", { name: /Delete/ }).click();
   await expect(page).toHaveURL(/\/admin\/media\?message=Deleted/);
   expect((await request.get("/images/photo-reading-chair.webp")).status()).toBe(404);
+});
+
+test("an administrator can add a content type, add a field to a built-in type, and a locked field cannot be removed", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/admin/types");
+  await page.locator("#name").fill("clubs");
+  await page.locator("#label").fill("Clubs");
+  await page.locator("#singular").fill("club");
+  await page.getByRole("button", { name: "Create" }).click();
+  await expect(page).toHaveURL(/\/admin\/types\/clubs$/);
+  // add a field, save, and the collection appears in the navigation with the new field on its form
+  await page.getByRole("button", { name: "Add a field" }).click();
+  await page.locator('input[name="field.1.name"]').fill("day");
+  await page.locator('select[name="field.1.type"]').selectOption("text");
+  await page.getByRole("button", { name: "Save the type" }).click();
+  await expect(page.locator(".notice.ok")).toContainText("Saved");
+  await page.goto("/admin/objects/clubs/new");
+  await expect(page.locator("#f-day")).toBeVisible();
+  await page.locator("#f-title").fill("Chess");
+  await page.locator("#f-day").fill("Tuesdays");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.locator(".notice.ok")).toContainText('club "Chess" saved');
+  // the site type keeps the fields the pages read
+  await page.goto("/admin/types/site");
+  await expect(page.locator('input[name="field.0.name"]')).toHaveAttribute("readonly", "");
+  await expect(page.locator("fieldset").first().getByRole("button", { name: "Remove" })).toBeDisabled();
+  // clean up: the record, then the type
+  await page.goto("/admin/objects/clubs");
+  page.on("dialog", (d) => d.accept());
+  await page.locator("tbody tr", { hasText: "Chess" }).getByRole("button", { name: "Delete" }).click();
+  await page.goto("/admin/types/clubs");
+  await page.getByRole("button", { name: /Delete this type/ }).click();
+  await expect(page).toHaveURL(/\/admin\/types\?message=Type\+deleted/);
 });
 
 async function cookieHeader(page: Page): Promise<string> {

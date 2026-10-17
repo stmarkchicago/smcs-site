@@ -19,8 +19,8 @@ export interface PageDoc {
   publishedBy: string | null;
 }
 
-export type CollectionName = "news" | "events" | "voices" | "staff" | "testimonials";
-export const COLLECTION_NAMES: CollectionName[] = ["news", "events", "voices", "staff", "testimonials"];
+/** The name of a collection type (news, events, voices, staff, testimonials, or one an administrator adds). */
+export type CollectionName = string;
 
 /** Every record carries the fields its block item takes, so the page renders it as the item. */
 export interface CollectionRecord {

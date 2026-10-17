@@ -9,6 +9,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { getRepository } from "../app/cms/repository";
 import { contentTypeFor, getMediaStore } from "../app/cms/media";
+import { DEFAULT_TYPES } from "../app/cms/objects";
 import { imageSize } from "./lib/image-size";
 import type { CollectionName, CollectionRecord, MediaDoc, PageDoc } from "../app/cms/types";
 import type { Page } from "../app/lib/types";
@@ -37,6 +38,7 @@ async function main() {
   const now = new Date().toISOString();
   const by = "seed";
 
+  for (const t of DEFAULT_TYPES) await repo.saveType({ ...t, updatedAt: now, updatedBy: by });
   await repo.saveSettings({ ...(seed.settings as object), id: "site", updatedAt: now, updatedBy: by } as never);
   for (const page of seed.pages) {
     const doc: PageDoc = { id: page.slug, draft: page, published: page, draftUpdatedAt: now, draftUpdatedBy: by, publishedAt: now, publishedBy: by };
@@ -76,7 +78,7 @@ async function main() {
       count++;
     }
   }
-  console.log(`seeded ${seed.pages.length} pages, ${Object.values(seed.collections).reduce((n, r) => n + r.length, 0)} records, ${count} images`);
+  console.log(`seeded ${DEFAULT_TYPES.length} types, ${seed.pages.length} pages, ${Object.values(seed.collections).reduce((n, r) => n + r.length, 0)} records, ${count} images`);
 }
 
 main().catch((e) => {

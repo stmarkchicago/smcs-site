@@ -7,6 +7,7 @@ import { CosmosClient, type Container, type Database } from "@azure/cosmos";
 import { DefaultAzureCredential } from "@azure/identity";
 import type { ContentRepository } from "./repository";
 import type { AuditEntry, CollectionName, CollectionRecord, MediaDoc, PageDoc, SettingsDoc } from "./types";
+import type { ObjectType } from "./objects";
 
 export interface CosmosOptions {
   endpoint: string;
@@ -21,6 +22,7 @@ export class CosmosRepository implements ContentRepository {
     private settings: Container,
     private media: Container,
     private audit: Container,
+    private types: Container,
   ) {}
 
   static async create(opts: CosmosOptions): Promise<CosmosRepository> {
@@ -36,6 +38,7 @@ export class CosmosRepository implements ContentRepository {
       await container(database, "settings", "/id"),
       await container(database, "media", "/id"),
       await container(database, "audit", "/id"),
+      await container(database, "types", "/id"),
     );
   }
 
@@ -105,6 +108,16 @@ export class CosmosRepository implements ContentRepository {
   }
   async deleteMedia(id: string) {
     await this.media.item(id, id).delete();
+  }
+
+  listTypes() {
+    return this.readAll<ObjectType>(this.types);
+  }
+  async saveType(type: ObjectType) {
+    await this.types.items.upsert({ ...type, id: type.name });
+  }
+  async deleteType(name: string) {
+    await this.types.item(name, name).delete();
   }
 
   async appendAudit(entry: AuditEntry) {

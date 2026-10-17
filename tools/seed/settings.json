@@ -2,7 +2,7 @@
   "siteName": "St. Mark Christian School",
   "tagline": "Ancient Christianity Forming the Whole Child",
   "homeTitle": "St. Mark Christian School - Ancient Christianity Forming the Whole Child",
-  "titleSuffix": " - St. Mark Christian School",
+  "titleSuffix": "- St. Mark Christian School",
   "siteUrl": "https://new.stmarkchristian.school",
   "contact": {
     "phone": "(630) 986-1100",
@@ -29,6 +29,22 @@
   "donate": "https://www.stmarkchristian.school/donate",
   "brightwheel": "https://mybrightwheel.com",
   "headerStyle": "bar",
+  "theme": {
+    "name": "vendor",
+    "_names": "vendor = the look of the vendor's template 1 (sitebrewers.com/stmark); classical = the school's V6 directive palette and type (the mockups)",
+    "tokens": {
+      "lapis": "#1c2f5e",
+      "lapis-deep": "#121f42",
+      "sky": "#3c87bf",
+      "sky-ink": "#2a6c9e",
+      "gilt": "#c29b45",
+      "gilt-soft": "#e7d4a4",
+      "mist": "#eef3f8",
+      "ink": "#1a2238",
+      "ink-soft": "#4a5570",
+      "rule": "#d8e0ea"
+    }
+  },
   "crest": "/images/crest.png",
   "identityBar": [
     "Orthodox",
@@ -37,76 +53,182 @@
     "Ancient Faith, Living Tradition"
   ],
   "cta": {
-    "inquire": { "label": "Inquire", "url": "/admissions/inquire" },
-    "visit": { "label": "Visit", "url": "/admissions/visit" },
-    "apply": { "label": "Apply", "url": "/admissions/apply" },
-    "tuition": { "label": "Tuition & Scholarships", "url": "/admissions/tuition-scholarships" }
+    "inquire": {
+      "label": "Inquire",
+      "url": "/admissions/inquire"
+    },
+    "visit": {
+      "label": "Visit",
+      "url": "/admissions/visit"
+    },
+    "apply": {
+      "label": "Apply",
+      "url": "/admissions/apply"
+    },
+    "tuition": {
+      "label": "Tuition & Scholarships",
+      "url": "/admissions/tuition-scholarships"
+    }
   },
   "menus": [
     {
       "label": "About",
       "items": [
-        { "label": "About St. Mark's", "url": "/about/about-st-marks" },
-        { "label": "Statement of Faith", "url": "/about/statement-of-faith" },
-        { "label": "Faculty & Staff", "url": "/about/faculty-staff" }
+        {
+          "label": "About St. Mark's",
+          "url": "/about/about-st-marks"
+        },
+        {
+          "label": "Statement of Faith",
+          "url": "/about/statement-of-faith"
+        },
+        {
+          "label": "Faculty & Staff",
+          "url": "/about/faculty-staff"
+        }
       ]
     },
     {
       "label": "Programs",
       "items": [
-        { "label": "Programs Overview", "url": "/programs/programs-overview" },
-        { "label": "Early Childhood Education", "url": "/programs/early-childhood-education" },
-        { "label": "Foundations", "url": "/programs/foundations" },
-        { "label": "Lower Elementary", "url": "/programs/lower-elementary" },
-        { "label": "Upper Elementary", "url": "/programs/upper-elementary" },
-        { "label": "Middle School", "url": "/programs/middle-school", "tag": "Forthcoming" },
-        { "label": "Christian Classical Education", "url": "/programs/christian-classical-education" },
-        { "label": "The Montessori Environment", "url": "/programs/the-montessori-environment" }
+        {
+          "label": "Programs Overview",
+          "url": "/programs/programs-overview"
+        },
+        {
+          "label": "Early Childhood Education",
+          "url": "/programs/early-childhood-education"
+        },
+        {
+          "label": "Foundations",
+          "url": "/programs/foundations"
+        },
+        {
+          "label": "Lower Elementary",
+          "url": "/programs/lower-elementary"
+        },
+        {
+          "label": "Upper Elementary",
+          "url": "/programs/upper-elementary"
+        },
+        {
+          "label": "Middle School",
+          "url": "/programs/middle-school",
+          "tag": "Forthcoming"
+        },
+        {
+          "label": "Christian Classical Education",
+          "url": "/programs/christian-classical-education"
+        },
+        {
+          "label": "The Montessori Environment",
+          "url": "/programs/the-montessori-environment"
+        }
       ]
     },
     {
       "label": "Admissions",
       "items": [
-        { "label": "Inquire", "url": "/admissions/inquire" },
-        { "label": "Visit", "url": "/admissions/visit" },
-        { "label": "Apply", "url": "/admissions/apply" },
-        { "label": "Tuition & Scholarships", "url": "/admissions/tuition-scholarships" },
-        { "label": "FAQs", "url": "/admissions/faqs" }
+        {
+          "label": "Inquire",
+          "url": "/admissions/inquire"
+        },
+        {
+          "label": "Visit",
+          "url": "/admissions/visit"
+        },
+        {
+          "label": "Apply",
+          "url": "/admissions/apply"
+        },
+        {
+          "label": "Tuition & Scholarships",
+          "url": "/admissions/tuition-scholarships"
+        },
+        {
+          "label": "FAQs",
+          "url": "/admissions/faqs"
+        }
       ]
     },
     {
       "label": "Formation",
       "items": [
-        { "label": "Our Orthodox Faith", "url": "/formation/our-orthodox-faith" },
-        { "label": "A Holistic Christian Education", "url": "/formation/a-holistic-christian-education" },
-        { "label": "Portrait of a Graduate", "url": "/formation/portrait-of-a-graduate" }
+        {
+          "label": "Our Orthodox Faith",
+          "url": "/formation/our-orthodox-faith"
+        },
+        {
+          "label": "A Holistic Christian Education",
+          "url": "/formation/a-holistic-christian-education"
+        },
+        {
+          "label": "Portrait of a Graduate",
+          "url": "/formation/portrait-of-a-graduate"
+        }
       ]
     },
     {
       "label": "Community",
       "items": [
-        { "label": "Events & Calendar", "url": "/community/events-calendar" },
-        { "label": "News & Stories", "url": "/community/news-stories" },
-        { "label": "Voices of St. Mark's", "url": "/community/voices" },
-        { "label": "School Families", "url": "/community/school-families" }
+        {
+          "label": "Events & Calendar",
+          "url": "/community/events-calendar"
+        },
+        {
+          "label": "News & Stories",
+          "url": "/community/news-stories"
+        },
+        {
+          "label": "Voices of St. Mark's",
+          "url": "/community/voices"
+        },
+        {
+          "label": "School Families",
+          "url": "/community/school-families"
+        }
       ]
     }
   ],
   "footer": {
     "admissions": [
-      { "label": "Inquire", "url": "/admissions/inquire" },
-      { "label": "Visit", "url": "/admissions/visit" },
-      { "label": "Apply", "url": "/admissions/apply" },
-      { "label": "Tuition & Scholarships", "url": "/admissions/tuition-scholarships" }
+      {
+        "label": "Inquire",
+        "url": "/admissions/inquire"
+      },
+      {
+        "label": "Visit",
+        "url": "/admissions/visit"
+      },
+      {
+        "label": "Apply",
+        "url": "/admissions/apply"
+      },
+      {
+        "label": "Tuition & Scholarships",
+        "url": "/admissions/tuition-scholarships"
+      }
     ],
     "families": [
-      { "label": "Parent Portal", "url": "https://accounts.renweb.com/Account/Login" },
-      { "label": "Current Families", "url": "/community/school-families" },
-      { "label": "Support St. Mark's", "url": "https://www.stmarkchristian.school/donate" }
+      {
+        "label": "Parent Portal",
+        "url": "https://accounts.renweb.com/Account/Login"
+      },
+      {
+        "label": "Current Families",
+        "url": "/community/school-families"
+      },
+      {
+        "label": "Support St. Mark's",
+        "url": "https://www.stmarkchristian.school/donate"
+      }
     ],
     "quotation": "“The primary lesson for life must be implanted in the soul from the earliest age. The primary lesson for children is to know the eternal God, the one who gives everlasting life.”",
     "quotationAttribution": "St. Clement of Alexandria",
-    "privacyPolicy": { "label": "Privacy Policy", "url": "/privacy-policy" }
+    "privacyPolicy": {
+      "label": "Privacy Policy",
+      "url": "/privacy-policy"
+    }
   },
   "scriptureNotices": {
     "nkjv": "Scripture quotations marked NKJV are taken from the New King James Version®. Copyright © 1982 by Thomas Nelson. Used by permission. All rights reserved."
@@ -114,7 +236,13 @@
   "gradesServed": "Six weeks of age through Grade 5; Middle School (Grades 6-8) opens in 2027-2028",
   "showProvisionalCaptions": false,
   "redirects": [
-    { "from": "/formation/our-coptic-orthodox-faith", "to": "/formation/our-orthodox-faith" },
-    { "from": "/programs/the-montessori-method", "to": "/programs/the-montessori-environment" }
+    {
+      "from": "/formation/our-coptic-orthodox-faith",
+      "to": "/formation/our-orthodox-faith"
+    },
+    {
+      "from": "/programs/the-montessori-method",
+      "to": "/programs/the-montessori-environment"
+    }
   ]
 }

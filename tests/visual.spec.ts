@@ -1,8 +1,9 @@
 /**
- * Visual comparison: every page against the school's mockup of it, at four widths, under reduced
- * motion (so neither side animates) and with the provisional captions hidden on both.
- * Writes tools/out/screenshots/<slug>-<width>-{site,mockup,diff}.png and prints the differing share.
- * A page fails when more than 1.5% of its pixels differ.
+ * Visual check at four widths, under reduced motion. Two modes:
+ *   VISUAL_MODE=mockup (the classical theme): every page is compared pixel by pixel with the school's
+ *     mockup of it; tools/out/screenshots/<slug>-<width>-{site,mockup,diff}.png; fails above 1.5%.
+ *   otherwise (the vendor theme, the default): every page is photographed for review
+ *     (tools/out/screenshots/<slug>-<width>-site.png) and must not scroll sideways.
  */
 import { test, expect } from "@playwright/test";
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -17,6 +18,7 @@ const ROOT = resolve(import.meta.dirname, "..");
 const OUT = resolve(ROOT, "tools/out/screenshots");
 const WIDTHS = [1440, 1280, 980, 640];
 const THRESHOLD = 0.015;
+const COMPARE = process.env.VISUAL_MODE === "mockup";
 
 // The effective mockups folder is built once by tests/setup/mockups.ts (globalSetup).
 const mockups = new Map<string, string>();
@@ -55,6 +57,13 @@ for (const width of WIDTHS) {
         await page.waitForLoadState("networkidle");
         await settle(page);
         const siteShot = PNG.sync.read(await page.screenshot({ fullPage: true, animations: "disabled" }));
+        if (!COMPARE) {
+          writeFileSync(join(OUT, `${p.slug}-${width}-site.png`), PNG.sync.write(siteShot));
+          const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+          expect(overflow, `${p.slug} at ${width}px scrolls sideways`).toBeLessThanOrEqual(0);
+          await expect(page.locator("h1").first()).toBeVisible();
+          return;
+        }
 
         const mock = await browser.newPage({ viewport: { width, height: 900 } });
         await mock.emulateMedia({ reducedMotion: "reduce" });

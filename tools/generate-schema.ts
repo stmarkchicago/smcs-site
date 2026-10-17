@@ -101,7 +101,7 @@ const COMMON: Field[] = [
 ];
 
 // Fields the pages and the CMS need that the inventory's tables leave implicit (each is optional).
-const SOURCE: Field = { name: "source", type: "enum:|news|events|voices|staff|testimonials", required: false, default: "" };
+const SOURCE: Field = { name: "source", type: "plain", required: false, default: "" };
 const EXTRA_FIELDS: Record<string, Field[]> = {
   "fact-strip": [{ name: "intro", type: "md", required: false, default: "" }],
   // Blocks whose items may come from a CMS collection instead of the page (directive §13.2).
