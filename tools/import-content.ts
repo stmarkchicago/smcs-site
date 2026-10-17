@@ -9,7 +9,7 @@
  * (captions, mockup notes) are kept in the data so the CMS can hold them, and the renderer
  * leaves them out of the published page.
  */
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { BLOCK_SPECS, BlockSchema, type Block } from "../app/schema/blocks.generated";
 import { parseContentFile, flag } from "./lib/content-parser";
@@ -19,8 +19,7 @@ import settings from "./seed/settings.json" with { type: "json" };
 const ROOT = resolve(import.meta.dirname, "..");
 const PKG = resolve(ROOT, "Documentation/261005-SMCS-V6-Design-Package/SMCS-V6-Design-Package");
 const ADD = resolve(ROOT, "Documentation/261009-SMCS-V6-Package-Addendum-1/SMCS-V6-Package-Addendum-1");
-const OUT_DATA = resolve(ROOT, "data/site.json");
-const OUT_IMAGES = resolve(ROOT, "public/images");
+const OUT_DATA = resolve(ROOT, "data/seed/site.json");
 
 /** Images the addendum withdrew; they are not copied and no page may use them. */
 const WITHDRAWN = new Set(["our-approach-pillars-placeholder.png", "staff-greeson-chelsea.jpg"]);
@@ -93,6 +92,40 @@ function resolveNotice(key: string | undefined, file: string): string {
   return text;
 }
 
+/** Which page block seeds which collection (directive §13.2). */
+const BINDINGS: { slug: string; type: string; source: string; match?: (fields: Record<string, unknown>) => boolean }[] = [
+  { slug: "faculty-staff", type: "staff-grid", source: "staff" },
+  { slug: "home", type: "partnering", source: "testimonials" },
+  { slug: "news-stories", type: "card-list", source: "news" },
+  { slug: "events-calendar", type: "card-list", source: "events" },
+  { slug: "voices", type: "card-list", source: "voices" },
+];
+
+function extractCollections(pages: PageRecord[]) {
+  const collections: Record<string, Record<string, unknown>[]> = { news: [], events: [], voices: [], staff: [], testimonials: [] };
+  for (const b of BINDINGS) {
+    const page = pages.find((p) => p.slug === b.slug);
+    if (!page) continue;
+    for (const block of page.blocks) {
+      if (block.type !== b.type) continue;
+      const items = (block.items ?? []) as Record<string, unknown>[];
+      items.forEach((it, i) => {
+        const record: Record<string, unknown> = { id: `${b.source}-${i + 1}`, ...it };
+        const metaSample = typeof it.meta === "string" && /^SAMPLE ENTRY/.test(it.meta);
+        if (metaSample) record.sample = true;
+        if (b.source === "events" || b.source === "news" || b.source === "voices") {
+          const line = /^\*([^*]+)\*/.exec(String(it.body ?? ""));
+          if (line) record.category = line[1].split(" · ")[0].trim();
+        }
+        collections[b.source].push(record);
+      });
+      (block.fields as Record<string, unknown>).source = b.source;
+      (block as { items: unknown[] }).items = [];
+    }
+  }
+  return collections;
+}
+
 function run() {
   const warnings: string[] = [];
   const pages: PageRecord[] = [];
@@ -128,21 +161,23 @@ function run() {
     });
   }
 
-  // Images: the package's, less the withdrawn ones, plus the addendum's.
-  mkdirSync(OUT_IMAGES, { recursive: true });
+  // Images: the package's, less the withdrawn ones, plus the addendum's (sizes only; the
+  // seeder copies the files into the media store).
   const images: Record<string, { width: number; height: number }> = {};
-  const copy = (dir: string) => {
+  const measure = (dir: string) => {
     if (!existsSync(dir)) return;
     for (const f of readdirSync(dir)) {
       if (WITHDRAWN.has(f)) continue;
-      const src = join(dir, f);
-      copyFileSync(src, join(OUT_IMAGES, f));
-      const size = imageSize(src);
+      const size = imageSize(join(dir, f));
       if (size) images["images/" + f] = size;
     }
   };
-  copy(join(PKG, "mockups/images"));
-  copy(join(ADD, "images"));
+  measure(join(PKG, "mockups/images"));
+  measure(join(ADD, "images"));
+
+  // Collections: the roster, the testimonials and the sample entries move out of their blocks
+  // into collection records; the block keeps `source` and renders the records as its items.
+  const collections = extractCollections(pages);
 
   // Every image a page refers to must exist.
   const refs = new Set<string>();
@@ -156,11 +191,13 @@ function run() {
     if (!images[r]) throw new Error(`missing image ${r}`);
   }
 
-  const site = { settings, pages, images };
+  const site = { settings, pages, images, collections };
   mkdirSync(resolve(ROOT, "data"), { recursive: true });
   writeFileSync(OUT_DATA, JSON.stringify(site, null, 2) + "\n");
 
-  console.log(`pages: ${pages.length} · blocks: ${pages.reduce((n, p) => n + p.blocks.length, 0)} · images: ${Object.keys(images).length}`);
+  console.log(
+    `pages: ${pages.length} · blocks: ${pages.reduce((n, p) => n + p.blocks.length, 0)} · images: ${Object.keys(images).length} · records: ${Object.values(collections).reduce((n, r) => n + r.length, 0)}`,
+  );
   if (warnings.length) {
     console.log(`warnings: ${warnings.length}`);
     for (const w of [...new Set(warnings.map((w) => w.replace(/^.*?: /, "")))]) console.log("  - " + w);

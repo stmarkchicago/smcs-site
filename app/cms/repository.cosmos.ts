@@ -1,0 +1,120 @@
+/**
+ * Azure Cosmos DB repository (NoSQL API). Containers, created on first use:
+ *   pages (/id) · records (/collection) · settings (/id) · media (/id) · audit (/id)
+ * Authentication: an account key, or a managed identity when no key is configured.
+ */
+import { CosmosClient, type Container, type Database } from "@azure/cosmos";
+import { DefaultAzureCredential } from "@azure/identity";
+import type { ContentRepository } from "./repository";
+import type { AuditEntry, CollectionName, CollectionRecord, MediaDoc, PageDoc, SettingsDoc } from "./types";
+
+export interface CosmosOptions {
+  endpoint: string;
+  key?: string;
+  database: string;
+}
+
+export class CosmosRepository implements ContentRepository {
+  private constructor(
+    private pages: Container,
+    private records: Container,
+    private settings: Container,
+    private media: Container,
+    private audit: Container,
+  ) {}
+
+  static async create(opts: CosmosOptions): Promise<CosmosRepository> {
+    const client = opts.key
+      ? new CosmosClient({ endpoint: opts.endpoint, key: opts.key })
+      : new CosmosClient({ endpoint: opts.endpoint, aadCredentials: new DefaultAzureCredential() });
+    const { database } = await client.databases.createIfNotExists({ id: opts.database });
+    const container = async (db: Database, id: string, partitionKey: string) =>
+      (await db.containers.createIfNotExists({ id, partitionKey: { paths: [partitionKey] } })).container;
+    return new CosmosRepository(
+      await container(database, "pages", "/id"),
+      await container(database, "records", "/collection"),
+      await container(database, "settings", "/id"),
+      await container(database, "media", "/id"),
+      await container(database, "audit", "/id"),
+    );
+  }
+
+  private static strip<T>(doc: T & Record<string, unknown>): T {
+    const { _rid, _self, _etag, _attachments, _ts, ...rest } = doc;
+    return rest as T;
+  }
+
+  private async readOne<T>(c: Container, id: string, pk: string): Promise<T | null> {
+    try {
+      const { resource } = await c.item(id, pk).read<T & Record<string, unknown>>();
+      return resource ? CosmosRepository.strip(resource) : null;
+    } catch (e) {
+      if ((e as { code?: number }).code === 404) return null;
+      throw e;
+    }
+  }
+
+  private async readAll<T>(c: Container, query = "SELECT * FROM c", params: { name: string; value: string | number }[] = []) {
+    const { resources } = await c.items.query<T & Record<string, unknown>>({ query, parameters: params }).fetchAll();
+    return resources.map((r) => CosmosRepository.strip<T>(r));
+  }
+
+  listPages() {
+    return this.readAll<PageDoc>(this.pages);
+  }
+  getPage(slug: string) {
+    return this.readOne<PageDoc>(this.pages, slug, slug);
+  }
+  async savePage(doc: PageDoc) {
+    await this.pages.items.upsert(doc);
+  }
+  async deletePage(slug: string) {
+    await this.pages.item(slug, slug).delete();
+  }
+
+  listRecords(collection: CollectionName) {
+    return this.readAll<CollectionRecord>(this.records, "SELECT * FROM c WHERE c.collection = @collection", [
+      { name: "@collection", value: collection },
+    ]);
+  }
+  getRecord(collection: CollectionName, id: string) {
+    return this.readOne<CollectionRecord>(this.records, id, collection);
+  }
+  async saveRecord(record: CollectionRecord) {
+    await this.records.items.upsert(record);
+  }
+  async deleteRecord(collection: CollectionName, id: string) {
+    await this.records.item(id, collection).delete();
+  }
+
+  getSettings() {
+    return this.readOne<SettingsDoc>(this.settings, "site", "site");
+  }
+  async saveSettings(settings: SettingsDoc) {
+    await this.settings.items.upsert({ ...settings, id: "site" });
+  }
+
+  listMedia() {
+    return this.readAll<MediaDoc>(this.media);
+  }
+  getMedia(id: string) {
+    return this.readOne<MediaDoc>(this.media, id, id);
+  }
+  async saveMedia(doc: MediaDoc) {
+    await this.media.items.upsert(doc);
+  }
+  async deleteMedia(id: string) {
+    await this.media.item(id, id).delete();
+  }
+
+  async appendAudit(entry: AuditEntry) {
+    await this.audit.items.create(entry);
+  }
+  listAudit(limit: number) {
+    return this.readAll<AuditEntry>(this.audit, `SELECT TOP ${Math.max(1, Math.min(limit, 1000))} * FROM c ORDER BY c.at DESC`);
+  }
+
+  async isEmpty() {
+    return !(await this.getSettings());
+  }
+}

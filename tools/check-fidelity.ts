@@ -12,7 +12,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parse, HTMLElement, Node, TextNode } from "node-html-parser";
-import site from "../data/site.json" with { type: "json" };
+import site from "../data/seed/site.json" with { type: "json" };
 
 const ROOT = resolve(import.meta.dirname, "..");
 const PKG = resolve(ROOT, "Documentation/261005-SMCS-V6-Design-Package/SMCS-V6-Design-Package/mockups");

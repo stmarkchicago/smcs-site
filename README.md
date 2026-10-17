@@ -6,12 +6,13 @@ Rebuild of the St. Mark Christian School website and its block CMS, per the scho
 
 ```
 npm install
-npm run content:import    # Documentation/ → data/site.json + public/images (idempotent)
+npm run content:import    # Documentation/ → data/seed/site.json (idempotent)
+npm run cms:seed          # seed → the CMS repository (data/cms) and media store (data/cms/media)
 npm run build
-npm run start             # http://localhost:3000
+npm run start             # http://localhost:3000 · the CMS at /admin
 ```
 
-`npm run dev` serves the app with hot reload on port 5173.
+`npm run dev` serves the app with hot reload on port 5173. Copy `.env.example` to `.env` for sign-in and storage settings; without any, the site runs on JSON files with the development sign-in.
 
 ## Check it
 
@@ -20,6 +21,7 @@ npm run start             # http://localhost:3000
 | `npm run check:crawl` | The school's acceptance checks (punch list §1): H1 and text in a plain fetch, titles with a hyphen, sitemap of 25 addresses, robots file, 404 status, the two 301 redirects, no noindex, no Squarespace or Google-hosted assets, alt text, structured data |
 | `npm run check:fidelity` | The rendered body of every page is identical to the school's mockup of it, after the review aids are removed; differences land in `tools/out/fidelity/` |
 | `npm test` | Unit tests for the content parser and the inline/paragraph markup rules |
+| `npx playwright test tests/admin.spec.ts` | The CMS: sign-in, editing a block, draft preview, the CONFIRM publish gate, publishing, collections, settings, the image library |
 | `npx playwright test tests/pages.spec.ts tests/behaviour.spec.ts` | Every page loads with no console errors or missing assets; fonts come from the site; the header, menus, phone drawer, stepper and reduced-motion behaviour; pages read fully without JavaScript |
 | `npx playwright test tests/visual.spec.ts` | Screenshots of every page against the mockup at 1440, 1280, 980 and 640 px; images in `tools/out/screenshots/` |
 
@@ -30,14 +32,18 @@ The check and Playwright commands expect the production server on port 3000 (`np
 ```
 Documentation/            the school's packages: directive, mockups, content files, block inventory (source of truth)
 tools/generate-schema.ts  block-inventory.md → app/schema/blocks.generated.ts (Zod schemas + field specs)
-tools/import-content.ts   content files (package + addendum) → data/site.json; images → public/images
+tools/import-content.ts   content files (package + addendum) → data/seed/site.json (pages, settings, collections, image sizes)
 tools/seed/settings.json  the site settings (contact, menus, footer, CTAs, FACTS addresses, redirects)
 app/root.tsx              the document: head, header, footer; no React runtime is shipped to the public pages
 app/routes/page.tsx       looks a page up by its address; 404 and the 301 redirects
 app/routes/sitemap.ts     sitemap.xml · app/routes/robots.ts  robots.txt
 app/blocks/*.tsx          one component per block of the inventory (34)
 app/lib/render.tsx        the content files' markup rules (inline marks, paragraphs, CONFIRM marks, nowrap)
-app/lib/site.server.ts    the content repository (file-backed now; Cosmos DB in the CMS phase)
+app/lib/site.server.ts    what the routes read: the published site from the CMS
+app/cms/                  the CMS: repository (JSON files or Cosmos DB), media store (local or Blob), sign-in (Entra ID),
+                          collections, the write path with its audit log and CONFIRM gate, form generation
+app/routes/admin*.tsx     the CMS screens · app/routes/preview.$slug.tsx  draft preview · app/routes/images.ts  /images/*
+tools/seed-cms.ts         fills an empty repository from the seed and the package's images
 app/site.css              the design system, as the mockups ship it · public/site.js  its script
 public/fonts/             Cormorant Garamond, EB Garamond, Source Sans 3, self-hosted (SIL OFL)
 tests/                    Playwright suites and unit tests
@@ -45,8 +51,8 @@ tests/                    Playwright suites and unit tests
 
 When sources disagree: Directive V6 → Addendum 1 → Punch List → content files → mockups.
 
-Project findings and decisions: `Documentation/PROJECT-FUNDAMENTALS.md`. Phase 1 review guide: `Documentation/REVIEW-GUIDE-phase-1.md`.
+Project findings and decisions: `Documentation/PROJECT-FUNDAMENTALS.md`. Review guides: `Documentation/REVIEW-GUIDE-phase-1.md`, `Documentation/REVIEW-GUIDE-phase-2.md`.
 
 ## Status
 
-Phase 1 (foundation): the twenty-five pages rendered on the server, passing the school's checks. Phase 2 is the CMS; Phase 3 is hosting on Azure Container Apps, analytics and the cutover.
+Phase 1 (foundation): the twenty-five pages rendered on the server, passing the school's checks. Phase 2 (CMS): editors sign in, edit pages block by block, preview drafts, publish past the CONFIRM gate, keep the collections, settings and images. Phase 3 is hosting on Azure Container Apps, analytics and the cutover.

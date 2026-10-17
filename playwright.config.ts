@@ -22,7 +22,7 @@ export default defineConfig({
     url: "http://127.0.0.1:3000/robots.txt",
     reuseExistingServer: true,
     timeout: 60_000,
-    env: { PORT: "3000" },
+    env: { PORT: "3000", AUTH_MODE: "dev", ALLOW_DEV_AUTH: "true", SESSION_SECRET: "playwright-test-secret", SITE_CACHE_TTL_MS: "0", CMS_DATA_DIR: "tools/out/cms-test", CMS_MEDIA_DIR: "tools/out/cms-test/media" },
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } } }],
 });
