@@ -4,6 +4,7 @@ export default [
   route("sitemap.xml", "routes/sitemap.ts"),
   route("robots.txt", "routes/robots.ts"),
   route("images/*", "routes/images.ts"),
+  route("api/event", "routes/api.event.ts"),
   // The CMS (editors sign in with Entra ID) and the draft preview.
   route("admin", "routes/admin.tsx", [
     index("routes/admin._index.tsx"),

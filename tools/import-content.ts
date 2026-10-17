@@ -14,7 +14,11 @@ import { basename, join, resolve } from "node:path";
 import { BLOCK_SPECS, BlockSchema, type Block } from "../app/schema/blocks.generated";
 import { parseContentFile, flag } from "./lib/content-parser";
 import { imageSize } from "./lib/image-size";
-import settings from "./seed/settings.json" with { type: "json" };
+import settingsSeed from "./seed/settings.json" with { type: "json" };
+import squarespace from "./seed/redirects-squarespace.json" with { type: "json" };
+
+/** The settings, with every Squarespace address redirecting to its new page (punch list §5). */
+const settings = { ...settingsSeed, redirects: [...settingsSeed.redirects, ...squarespace.redirects] };
 
 const ROOT = resolve(import.meta.dirname, "..");
 const PKG = resolve(ROOT, "Documentation/261005-SMCS-V6-Design-Package/SMCS-V6-Design-Package");

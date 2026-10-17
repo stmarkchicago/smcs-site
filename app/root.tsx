@@ -85,6 +85,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <link rel="icon" href="/images/crest.png" type="image/png" />
         <script dangerouslySetInnerHTML={{ __html: 'document.documentElement.className = "js";' }} />
         <script src="/site.js" defer></script>
+        <script src="/track.js" defer></script>
         {settings && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: schoolJsonLd(settings) }} />}
       </head>
       <body className={bodyClass}>
