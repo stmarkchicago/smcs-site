@@ -1,0 +1,23 @@
+# Node
+node_modules/
+dist/
+build/
+.react-router/
+*.log
+npm-debug.log*
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+*.pem
+local.settings.json
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Azure
+.azure/
