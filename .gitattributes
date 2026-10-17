@@ -1,0 +1,7 @@
+# Keep the school's files byte-exact: LF everywhere, binaries untouched
+* text=auto eol=lf
+*.docx binary
+*.png binary
+*.jpg binary
+*.webp binary
+*.svg text eol=lf
