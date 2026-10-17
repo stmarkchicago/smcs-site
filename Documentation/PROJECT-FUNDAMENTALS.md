@@ -88,7 +88,7 @@ Conclusion → the Azure tenant, Cosmos, Blob and Entra already exist. The front
 ## 6. Phasing
 
 - Phase 0 (done) → fundamentals, source audit, worklog
-- Phase 1 → repo + CI, schema from inventory, importer, design-system port, all 25 pages rendered by SSR, passing the curl test and visual diff. Delivers punch-list item 1 on its own.
+- Phase 1 (done, 17 Oct 2026, branch `phase-1/foundation`) → schema from inventory, importer, design-system port, all 25 pages rendered by SSR; passes the punch-list checks, DOM-identical and pixel-identical to the mockups. See `REVIEW-GUIDE-phase-1.md`.
 - Phase 2 → CMS: auth, block editor, collections, media, publish flow, confirm gate
 - Phase 3 → SEO/redirects/analytics, privacy answers to Fr. Theo, Squarespace 301 map, DNS cutover, Squarespace retirement
 
