@@ -150,7 +150,8 @@ a:hover { color: var(--lapis); }
 .hero-actions .text-link { color: var(--white); font-weight: 600; }
 @media (max-width: 640px) {
   .b-hero-home::after { background: linear-gradient(0deg, rgba(18, 31, 66, .94) 0%, rgba(18, 31, 66, .7) 45%, rgba(18, 31, 66, .15) 75%, rgba(18, 31, 66, .45) 100%); }
-  .hero-actions .btn { flex: 1 1 100%; }
+  .hero-actions { flex-direction: column; align-items: stretch; }
+  .hero-actions .text-link { align-self: flex-start; }
 }
 
 /* ---------- interior hero ---------- */
@@ -170,6 +171,7 @@ a:hover { color: var(--lapis); }
 
 /* ---------- mission (template 1's About block) ---------- */
 .b-mission .mission-grid { grid-template-columns: 5fr 7fr; }
+@media (max-width: 860px) { .b-mission .mission-grid { grid-template-columns: 1fr; } }
 .b-mission .eyebrow { font: 400 var(--fs-h2)/1.12 var(--font-display); letter-spacing: -.01em; text-transform: none; color: var(--lapis); margin: 0; }
 .b-mission .statement { margin-top: 2.25rem; padding-top: 1.5rem; border-top: 2px solid var(--gilt); font: italic 300 var(--fs-lg)/1.35 var(--font-display); color: var(--lapis); }
 .b-mission .mission-body { font-size: 1.12rem; color: var(--ink-soft); }
