@@ -26,6 +26,12 @@ app.use(compression());
 
 app.get("/healthz", (_req, res) => res.type("text/plain").send("ok"));
 
+// The fonts are OFL-licensed and may be read from any origin (the visual tests load them into the mockups).
+app.use("/fonts", (_req, res, next) => {
+  res.set("Access-Control-Allow-Origin", "*");
+  next();
+});
+
 if (DEV) {
   const vite = await import("vite").then((v) => v.createServer({ server: { middlewareMode: true } }));
   app.use(vite.middlewares);

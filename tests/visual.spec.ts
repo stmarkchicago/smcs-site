@@ -5,7 +5,7 @@
  * A page fails when more than 1.5% of its pixels differ.
  */
 import { test, expect } from "@playwright/test";
-import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { PNG } from "pngjs";
@@ -21,6 +21,10 @@ const THRESHOLD = 0.015;
 // The effective mockups folder is built once by tests/setup/mockups.ts (globalSetup).
 const mockups = new Map<string, string>();
 for (const f of readdirSync(MOCKUPS)) if (f.endsWith(".html")) mockups.set(f, join(MOCKUPS, f));
+
+// The mockups load the fonts from Google; the site self-hosts the same files. The mockup is given
+// the site's font files instead, so the comparison needs no network and both sides use one source.
+const LOCAL_FONTS = readFileSync(resolve(ROOT, "public/fonts/fonts.css"), "utf8").replace(/url\(\/fonts\//g, "url(http://127.0.0.1:3000/fonts/");
 
 // Review aids the published page leaves out; hidden on the mockup so the two compare.
 const HIDE_REVIEW_AIDS = `.mockup-notes, .prov, .prov-static, .tile-prov { display: none !important; }`;
@@ -54,7 +58,9 @@ for (const width of WIDTHS) {
 
         const mock = await browser.newPage({ viewport: { width, height: 900 } });
         await mock.emulateMedia({ reducedMotion: "reduce" });
+        await mock.route(/fonts\.(googleapis|gstatic)\.com/, (route) => route.abort());
         await mock.goto(pathToFileURL(mockups.get(p.slug + ".html")!).href);
+        await mock.addStyleTag({ content: LOCAL_FONTS });
         await mock.addStyleTag({ content: HIDE_REVIEW_AIDS });
         await mock.waitForLoadState("networkidle");
         await settle(mock);
