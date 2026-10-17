@@ -1,0 +1,4 @@
+Cormorant Garamond (Copyright 2015 The Cormorant Project Authors), EB Garamond (Copyright 2017 The EB Garamond Project Authors)
+and Source Sans 3 (Copyright 2010-2020 Adobe) are each licensed under the SIL Open Font License, Version 1.1:
+https://openfontlicense.org
+The files here are the latin-subset woff2 builds served by Google Fonts, self-hosted as the directive requires.

@@ -21,3 +21,8 @@ Thumbs.db
 
 # Azure
 .azure/
+
+# Test output
+test-results/
+playwright-report/
+tools/out/
