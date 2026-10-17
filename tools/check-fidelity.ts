@@ -75,7 +75,11 @@ function canonical(html: string, mode: "mockup" | "site"): { body: string[]; tit
   const root = parse(html, { comment: false });
   const body = root.querySelector("body");
   const out: string[] = [];
-  body?.childNodes.forEach((c) => serialize(c, 0, out, mode));
+  if (body) {
+    const cls = (body.getAttribute("class") ?? "").split(/\s+/).filter(Boolean).sort().join(" ");
+    out.push(`<body${cls ? ` class="${cls}"` : ""}>`);
+    body.childNodes.forEach((c) => serialize(c, 1, out, mode));
+  }
   const title = root.querySelector("title")?.text.trim() ?? "";
   const description = root.querySelector('meta[name="description"]')?.getAttribute("content") ?? "";
   return { body: out, title, description };

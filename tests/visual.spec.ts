@@ -29,6 +29,9 @@ const FREEZE_HEADER = `.site-header { position: absolute !important; }`;
 const settle = async (p: import("@playwright/test").Page) => {
   await p.addStyleTag({ content: FREEZE_HEADER });
   await p.evaluate(() => {
+    // The full-page capture scrolls; the design system's script would turn the header solid on
+    // one side or the other. Pin the scroll position the script reads, and reset the header.
+    Object.defineProperty(window, "scrollY", { get: () => 0, configurable: true });
     window.scrollTo(0, 0);
     document.querySelector("[data-header]")?.classList.remove("is-solid");
   });

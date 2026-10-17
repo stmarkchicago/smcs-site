@@ -42,7 +42,11 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const root = useRouteLoaderData<typeof loader>("root");
   const settings = root?.settings;
   const location = useLocation();
-  const pageData = useRouteLoaderData<{ page: Page }>("routes/page");
+  const splat = useRouteLoaderData<{ page: Page }>("routes/page");
+  const home = useRouteLoaderData<{ page: Page }>("routes/home");
+  const pageData = splat ?? home;
+  // Every page opens with a dark hero, so the header starts transparent over it (directive §6.2).
+  const bodyClass = pageData ? `page-${pageData.page.slug} has-dark-hero` : undefined;
   return (
     <html lang="en">
       <head>
@@ -55,7 +59,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <script src="/site.js" defer></script>
         {settings && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: schoolJsonLd(settings) }} />}
       </head>
-      <body>
+      <body className={bodyClass}>
         <a className="skip-link" href="#main">
           Skip to content
         </a>
