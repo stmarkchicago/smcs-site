@@ -141,3 +141,17 @@ describe("media", () => {
     expect(kept.variants).toEqual([]);
   });
 });
+
+describe("videos", () => {
+  it("stores a clip as uploaded under videos/ and keeps images under images/", async () => {
+    const { isVideo, processMedia } = await import("~/cms/media");
+    expect(isVideo("clip.MP4")).toBe(true);
+    expect(isVideo("photo.jpg")).toBe(false);
+    expect(mediaPathFor("Morning Clip.mp4", false)).toBe("videos/morning-clip.mp4");
+    const bytes = Buffer.from("not really a video");
+    const out = await processMedia(bytes, "clip.webm");
+    expect(out.contentType).toBe("video/webm");
+    expect(out.bytes).toBe(bytes);
+    expect(out.variants).toEqual([]);
+  });
+});

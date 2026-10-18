@@ -236,7 +236,7 @@ export function md(text: string | undefined, ctx: RenderCtx, opts: MdOptions = {
 /* ---------- images ---------- */
 
 export function imgSrc(path: string): string {
-  return path.startsWith("images/") ? "/" + path : path;
+  return path.startsWith("images/") || path.startsWith("videos/") ? "/" + path : path;
 }
 
 export function Img(props: {

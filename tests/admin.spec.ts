@@ -190,3 +190,42 @@ async function cookieHeader(page: Page): Promise<string> {
   const cookies = await page.context().cookies();
   return cookies.map((c) => `${c.name}=${c.value}`).join("; ");
 }
+
+test("the homepage hero takes a video from the library, over its photograph", async ({ page, request }) => {
+  await signIn(page);
+  // a clip in the library (any bytes: nothing decodes it on upload)
+  await page.goto("/admin/media");
+  await page.locator("#file").setInputFiles({ name: "test-clip.mp4", mimeType: "video/mp4", buffer: Buffer.from("00000020667479706973", "hex") });
+  await page.getByRole("button", { name: "Upload" }).click();
+  await expect(page.locator(".notice.ok")).toContainText("Uploaded videos/test-clip.mp4");
+  const served = await request.get("/videos/test-clip.mp4", { headers: { range: "bytes=0-3" } });
+  expect(served.status()).toBe(206);
+  expect(served.headers()["content-range"]).toBe("bytes 0-3/10");
+  // the hero block's video field
+  await page.goto("/admin/pages/home/blocks/0");
+  await page.locator("#f-video").fill("videos/test-clip.mp4");
+  await page.getByRole("button", { name: "Save and return to the page" }).click();
+  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await expect(page.locator(".notice.ok")).toContainText("Published");
+  const html = await (await request.get("/")).text();
+  expect(html).toContain('<video class="bg-video"');
+  expect(html).toContain('data-src="/videos/test-clip.mp4"');
+  expect(html).toContain('poster="/images/hero-home.jpg"');
+  // without motion the photograph stands alone
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await expect(page.locator("video.bg-video")).toBeHidden();
+  expect(await page.locator("video.bg-video").getAttribute("src")).toBeNull();
+  // put it back and remove the clip (refused while in use, then allowed)
+  await page.goto("/admin/media/test-clip.mp4");
+  await expect(page.getByRole("button", { name: /Delete/ })).toBeDisabled();
+  await page.goto("/admin/pages/home/blocks/0");
+  await page.locator("#f-video").fill("");
+  await page.getByRole("button", { name: "Save and return to the page" }).click();
+  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await expect(page.locator(".notice.ok")).toContainText("Published");
+  await page.goto("/admin/media/test-clip.mp4");
+  page.on("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: /Delete/ }).click();
+  await expect(page).toHaveURL(/\/admin\/media\?message=Deleted/);
+});

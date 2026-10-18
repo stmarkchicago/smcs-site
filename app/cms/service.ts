@@ -9,7 +9,7 @@ import { getRepository } from "./repository";
 import { invalidateSite } from "./site.server";
 import { findConfirms } from "./confirms";
 import { getType, getTypes, schemaFor, validateType, type ObjectType } from "./objects";
-import { getMediaStore, mediaPathFor, processImage, variantPath } from "./media";
+import { getMediaStore, isVideo, mediaPathFor, processMedia, variantPath } from "./media";
 import type { CmsUser, CollectionName, CollectionRecord, MediaDoc, PageDoc } from "./types";
 
 async function audit(user: CmsUser, action: string, target: string, detail?: string) {
@@ -279,15 +279,17 @@ export async function deleteType(user: CmsUser, name: string) {
 /* ---------- media ---------- */
 
 export async function uploadMedia(user: CmsUser, file: File, alt: string, opts: { replace?: string; decorative?: boolean; provisional?: boolean } = {}) {
-  if (!file.size) throw new CmsError("Choose an image file");
-  if (!alt.trim() && !opts.decorative) throw new CmsError("Alt text is required on every image (empty only when it is decorative)");
+  if (!file.size) throw new CmsError("Choose an image or video file");
+  const video = isVideo(file.name);
+  if (!video && !alt.trim() && !opts.decorative) throw new CmsError("Alt text is required on every image (empty only when it is decorative)");
   const repo = await getRepository();
   const store = await getMediaStore();
   const input = Buffer.from(await file.arrayBuffer());
-  const processed = await processImage(input, file.name);
+  const processed = await processMedia(input, file.name);
   const converted = processed.contentType === "image/webp";
   const path = opts.replace ?? mediaPathFor(file.name, converted);
-  if (!opts.replace && (await repo.getMedia(path))) throw new CmsError(`An image named ${path} already exists; choose another file name or replace it`);
+  if (!opts.replace && (await repo.getMedia(path))) throw new CmsError(`A file named ${path} already exists; choose another file name or replace it`);
+  if (opts.replace && isVideo(opts.replace) !== video) throw new CmsError("A video can only be replaced by a video, and an image by an image");
   await store.put(path, processed.bytes, processed.contentType);
   const variants: Record<string, string> = {};
   for (const v of processed.variants) {
@@ -298,7 +300,7 @@ export async function uploadMedia(user: CmsUser, file: File, alt: string, opts: 
   const doc: MediaDoc = {
     id: path,
     alt: alt.trim(),
-    decorative: !!opts.decorative,
+    decorative: video || !!opts.decorative,
     width: processed.width,
     height: processed.height,
     contentType: processed.contentType,

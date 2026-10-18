@@ -24,7 +24,13 @@ export const CONTENT_TYPES: Record<string, string> = {
   ".svg": "image/svg+xml",
   ".gif": "image/gif",
   ".pdf": "application/pdf",
+  ".mp4": "video/mp4",
+  ".webm": "video/webm",
 };
+
+export function isVideo(path: string): boolean {
+  return /\.(mp4|webm)$/i.test(path);
+}
 
 export function contentTypeFor(path: string): string {
   return CONTENT_TYPES[extname(path).toLowerCase()] ?? "application/octet-stream";
@@ -149,7 +155,14 @@ export function mediaPathFor(fileName: string, converted: boolean): string {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
   const ext = converted ? ".webp" : extname(fileName).toLowerCase();
+  if (isVideo(fileName)) return `videos/${base || "clip"}${ext}`;
   return `images/${base || "image"}${ext}`;
+}
+
+/** An image is processed (WebP, variants); a video is kept as uploaded, MP4 or WebM, no variants. */
+export async function processMedia(input: Buffer, fileName: string): Promise<ProcessedImage> {
+  if (isVideo(fileName)) return { width: 0, height: 0, contentType: contentTypeFor(fileName), bytes: input, variants: [] };
+  return processImage(input, fileName);
 }
 
 export function variantPath(path: string, width: number): string {

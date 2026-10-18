@@ -52,6 +52,7 @@ infra/                    Bicep for Container Apps, Cosmos DB, Storage, Applicat
 app/site.css              the base design system, as the mockups ship it (the classical theme) · public/site.js  its script
 app/themes/vendor.css     the vendor theme (template 1's look: navy and gold, Spectral and Hanken Grotesk), the default
 app/cms/objects.ts        the content model as data: object types (the site settings, the collections) with editable fields
+public/hero-video.js      plays the homepage hero's optional clip (MP4/WebM from the library) where motion is allowed; the photo is its poster
 public/fonts/             Cormorant Garamond, EB Garamond, Source Sans 3, self-hosted (SIL OFL)
 tests/                    Playwright suites and unit tests
 ```

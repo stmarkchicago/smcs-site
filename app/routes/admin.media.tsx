@@ -38,8 +38,9 @@ export default function Media({ loaderData, actionData }: Route.ComponentProps) 
     <>
       <h1>Images</h1>
       <p className="lede">
-        {media.length} images, all served from the site's own storage. Photographs are converted to WebP with variants at 2400, 1400 and 1200 px; the crest and
-        diagrams stay transparent PNG; the crosses stay SVG. Alt text is required unless the image is decorative.
+        {media.length} files, all served from the site's own storage. Photographs are converted to WebP with variants at 2400, 1400 and 1200 px; the crest and
+        diagrams stay transparent PNG; the crosses stay SVG; videos (MP4 or WebM, for the homepage hero) are kept as uploaded. Alt text is required unless the
+        image is decorative.
       </p>
       {(message || actionData?.message) && <div className="notice ok">{message ?? actionData?.message}</div>}
       {actionData?.error && <div className="notice error">{actionData.error}</div>}
@@ -48,7 +49,7 @@ export default function Media({ loaderData, actionData }: Route.ComponentProps) 
           <legend>Upload an image</legend>
           <div className="field">
             <label htmlFor="file">File</label>
-            <input type="file" id="file" name="file" accept="image/*" required />
+            <input type="file" id="file" name="file" accept="image/*,video/mp4,video/webm" required />
           </div>
           <div className="field">
             <label htmlFor="alt">Alt text</label>
@@ -70,16 +71,16 @@ export default function Media({ loaderData, actionData }: Route.ComponentProps) 
       <div className="grid">
         {media.map((m) => (
           <div className="media-card" key={m.id}>
-            <a href={`/admin/media/${m.id.replace(/^images\//, "")}`}>
-              <img src={`/${m.id}`} alt={m.alt} loading="lazy" />
+            <a href={`/admin/media/${m.id.replace(/^(images|videos)\//, "")}`}>
+              {m.contentType.startsWith("video/") ? <video src={`/${m.id}`} muted preload="metadata" /> : <img src={`/${m.id}`} alt={m.alt} loading="lazy" />}
             </a>
             <div>
-              <a href={`/admin/media/${m.id.replace(/^images\//, "")}`}>
+              <a href={`/admin/media/${m.id.replace(/^(images|videos)\//, "")}`}>
                 <code>{m.id}</code>
               </a>
             </div>
             <div>
-              {m.width}×{m.height} · {Math.round(m.bytes / 1024)} KB
+              {m.contentType.startsWith("video/") ? "video" : `${m.width}×${m.height}`} · {Math.round(m.bytes / 1024)} KB
               {m.provisional && (
                 <>
                   {" "}

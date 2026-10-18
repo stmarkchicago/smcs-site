@@ -4,9 +4,14 @@ import { requireUser } from "~/cms/auth.server";
 import { getRepository } from "~/cms/repository";
 import { CmsError, deleteMedia, mediaUsage, updateMedia, uploadMedia } from "~/cms/service";
 
+/** The item's id: images/<name>, or videos/<name> for MP4 and WebM. */
+function mediaId(rest: string): string {
+  return (/\.(mp4|webm)$/i.test(rest) ? "videos/" : "images/") + rest;
+}
+
 export async function loader({ request, params }: Route.LoaderArgs) {
   await requireUser(request);
-  const id = "images/" + (params["*"] ?? "");
+  const id = mediaId(params["*"] ?? "");
   const doc = await (await getRepository()).getMedia(id);
   if (!doc) throw new Response("No such image", { status: 404 });
   return { doc, usage: await mediaUsage(id), message: new URL(request.url).searchParams.get("message") };
@@ -14,7 +19,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 
 export async function action({ request, params }: Route.ActionArgs) {
   const user = await requireUser(request);
-  const id = "images/" + (params["*"] ?? "");
+  const id = mediaId(params["*"] ?? "");
   const form = await request.formData();
   const intent = String(form.get("intent"));
   const here = `/admin/media/${params["*"]}`;
@@ -56,11 +61,15 @@ export default function MediaItem({ loaderData, actionData }: Route.ComponentPro
         <code>{doc.id}</code>
       </h1>
       <p className="lede">
-        {doc.width}×{doc.height} · {doc.contentType} · {Math.round(doc.bytes / 1024)} KB · uploaded {new Date(doc.uploadedAt).toLocaleString()} by {doc.uploadedBy}
+        {doc.contentType.startsWith("video/") ? "video" : `${doc.width}×${doc.height}`} · {doc.contentType} · {Math.round(doc.bytes / 1024)} KB · uploaded {new Date(doc.uploadedAt).toLocaleString()} by {doc.uploadedBy}
       </p>
       {message && <div className="notice ok">{message}</div>}
       {actionData?.error && <div className="notice error">{actionData.error}</div>}
-      <img src={`/${doc.id}`} alt={doc.alt} style={{ maxWidth: "100%", maxHeight: 360, border: "1px solid var(--line)" }} />
+      {doc.contentType.startsWith("video/") ? (
+        <video src={`/${doc.id}`} controls muted style={{ maxWidth: "100%", maxHeight: 360, border: "1px solid var(--line)" }} />
+      ) : (
+        <img src={`/${doc.id}`} alt={doc.alt} style={{ maxWidth: "100%", maxHeight: 360, border: "1px solid var(--line)" }} />
+      )}
       <h2>Used by</h2>
       {usage.length ? (
         <ul>
@@ -108,7 +117,7 @@ export default function MediaItem({ loaderData, actionData }: Route.ComponentPro
         <p className="lede">The new file takes this image's place everywhere it is used. The address stays the same.</p>
         <div className="field">
           <label htmlFor="file">New file</label>
-          <input type="file" id="file" name="file" accept="image/*" required />
+          <input type="file" id="file" name="file" accept={doc.contentType.startsWith("video/") ? "video/mp4,video/webm" : "image/*"} required />
         </div>
         <div className="field field-flag">
           <label>

@@ -45,7 +45,16 @@ What remains hard-coded, and why: the keys the header, footer and document read 
 1. **"No React on the public pages, React on the CMS."** Every page is built on the server by React, as HTML. For a visitor, that HTML is complete on arrival: nothing downloads a JavaScript framework, nothing re-renders in the browser, and the page reads fully with scripts off (the directive's §6.1 and the punch list's first item). The only script a visitor gets is the design system's own 8 KB file (menus, drawer, stepper, scroll reveal) plus the 1 KB event beacon. The CMS at `/admin` is different: its forms benefit from the React runtime in the browser (submit without a full reload, keep what was typed when a row is added), so there, and only there, the page loads it. Reversing it is one line (`<Scripts />` in `app/root.tsx`); it would add about 100 KB of JavaScript to every public page for no visible gain.
 2. **The title suffix** is now stored as `- St. Mark Christian School` (no leading space) and the renderer puts the space in, because the generic form trims text fields; a form-saved suffix had lost its space during testing.
 
-## 4. Not done
+## 4. Revision 2: the hero takes an image or a video
+
+Branch `revision-2/hero-video`, stacked on revision 1. The homepage hero block has an optional `video` field (MP4 or WebM, chosen from the image library, which now accepts those two formats and keeps them as uploaded under `videos/`). The photograph stays as the poster and the fallback. `public/hero-video.js` (under 1 KB) loads the clip only where motion is allowed, no data saver is on and the screen is 900 px or wider, and fades it in once it plays; with reduced motion the photograph stands alone. `/videos/*` is served from the site's storage with byte ranges. Without a video the markup is unchanged (fidelity 25 of 25).
+
+- `tools/generate-schema.ts` (the `video` field) · `app/blocks/hero-home.tsx` · `app/cms/media.ts` (`isVideo`, `processMedia`) · `app/cms/service.ts` (uploads) · `app/routes/videos.ts` · `app/routes/admin.media*.tsx` · `public/hero-video.js` · `app/site.css`.
+- `tests/admin.spec.ts` → uploads a clip, sets it on the hero, publishes, checks the markup and the reduced-motion fallback, and that the clip cannot be deleted while in use.
+
+The "Plan Your Visit" header link remains deferred.
+
+## 5. Not done
 
 - Template 1's hero video, scroll-progress bar and "Plan Your Visit" header link are vendor demo content, not school content, and were not carried over; say if any of them should be.
 - The vendor's homepage section set differs from the school's approved page (six stages vs. five programs, a "Results" statement, an application-process band); the school's content files decide the sections, so the page keeps the school's.
