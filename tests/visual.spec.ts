@@ -1,9 +1,9 @@
 /**
  * Visual check at four widths, under reduced motion. Two modes:
- *   VISUAL_MODE=mockup (the classical theme): every page is compared pixel by pixel with the school's
- *     mockup of it; tools/out/screenshots/<slug>-<width>-{site,mockup,diff}.png; fails above 1.5%.
- *   otherwise (the vendor theme, the default): every page is photographed for review
- *     (tools/out/screenshots/<slug>-<width>-site.png) and must not scroll sideways.
+ *   default (the classical theme, the site's default): every page is compared pixel by pixel with the
+ *     school's mockup of it; tools/out/screenshots/<slug>-<width>-{site,mockup,diff}.png; fails above 1.5%.
+ *   VISUAL_MODE=vendor: the test CMS is switched to the vendor theme and every page is photographed
+ *     for review (tools/out/screenshots/<slug>-<width>-site.png) and must not scroll sideways.
  */
 import { test, expect } from "@playwright/test";
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -18,7 +18,15 @@ const ROOT = resolve(import.meta.dirname, "..");
 const OUT = resolve(ROOT, "tools/out/screenshots");
 const WIDTHS = [1440, 1280, 980, 640];
 const THRESHOLD = 0.015;
-const COMPARE = process.env.VISUAL_MODE === "mockup";
+const COMPARE = process.env.VISUAL_MODE !== "vendor";
+
+// The vendor mode photographs the vendor theme: the test CMS (re-seeded by globalSetup on every run)
+// is switched to it here, before any page is requested.
+if (!COMPARE) {
+  const settingsPath = resolve(ROOT, process.env.CMS_DATA_DIR ?? "tools/out/cms-test", "settings.json");
+  const s = JSON.parse(readFileSync(settingsPath, "utf8"));
+  if (s.theme?.name !== "vendor") writeFileSync(settingsPath, JSON.stringify({ ...s, theme: { ...(s.theme ?? {}), name: "vendor" } }, null, 2));
+}
 
 // The effective mockups folder is built once by tests/setup/mockups.ts (globalSetup).
 const mockups = new Map<string, string>();

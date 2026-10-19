@@ -15,6 +15,7 @@
     "schema:generate": "tsx tools/generate-schema.ts",
     "check:fidelity": "tsx tools/check-fidelity.ts",
     "check:crawl": "tsx tools/check-crawl.ts",
+    "check:contrast": "tsx tools/check-contrast.ts",
     "test": "vitest run"
   },
   "dependencies": {

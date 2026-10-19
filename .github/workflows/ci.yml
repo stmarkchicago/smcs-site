@@ -30,6 +30,7 @@ jobs:
       - run: BASE=http://127.0.0.1:3000 npm run check:crawl
       - run: BASE=http://127.0.0.1:3000 npm run check:fidelity
       - run: npx playwright install --with-deps chromium
+      - run: BASE=http://127.0.0.1:3000 CMS_DATA_DIR=tools/out/cms-test npm run check:contrast
       - run: npx playwright test tests/admin.spec.ts tests/pages.spec.ts tests/behaviour.spec.ts tests/launch.spec.ts
       - uses: actions/upload-artifact@v4
         if: failure()

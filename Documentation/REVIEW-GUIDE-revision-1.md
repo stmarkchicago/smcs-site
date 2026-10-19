@@ -54,7 +54,19 @@ Branch `revision-2/hero-video`, stacked on revision 1. The homepage hero block h
 
 The "Plan Your Visit" header link remains deferred.
 
-## 5. Not done
+## 5. Revision 3: the directive's palette and type are the default
+
+Branch `revision-3/directive-compliance`, stacked on revision 2. An audit of the build against the directive on 18 October 2026 found that the vendor theme breaks Parts 2 and 3 (the eight colours; Cormorant Garamond, EB Garamond and Source Sans 3; the crimson rules, crosses, drop caps and small caps; the crest with nothing painted behind it) and two AA pairs (§2.1), while the classical theme passes. The directive is explicit (§2.2: "The palette sets the school apart from the vendor's navy and gold"; §6: template 1 "in the school's palette and type"), so until the school approves the vendor look in writing the site ships the directive's.
+
+- `tools/seed/settings.json`, `app/root.tsx`, `app/cms/objects.ts` → `theme.name` defaults to `classical`; the vendor theme remains one setting away (Site settings → theme → name).
+- `tools/check-contrast.ts` (`npm run check:contrast`, in CI) → the directive's checking script: every text colour on every page against its background, AA, under both themes; the eight-colour palette enforced under classical. Text over a photograph is listed, not measured; the visual tests cover it.
+- `app/site.css` → the active stepper tile's fill is .07 rather than the mockup's .09, the one pair that measured 4.48:1; now 4.7:1. Fidelity (the DOM) is unchanged; the visual comparison stays under its threshold.
+- `app/themes/vendor.css` → kept valid for the day the school chooses it: the crest's white backing and shadow removed (§6.2); the explore-tile tags are navy with white text and the arrows sky blue, so the theme passes AA too.
+- `tests/visual.spec.ts` → the pixel comparison with the mockups is the default; `VISUAL_MODE=vendor` photographs the vendor theme.
+
+Open with the school (`Documentation/LAUNCH-CHECKLIST.md`): the FACTS addresses keep the `districtCode` and `memberId` parameters the content files carry (the punch list's "no query string" is read as the session query); the two analytics events are "inquiry form opened" and "visit requested", since the FACTS form on another origin cannot report a submission; the hero video is beyond §6.3 and stays off until the school asks for it.
+
+## 6. Not done
 
 - Template 1's hero video, scroll-progress bar and "Plan Your Visit" header link are vendor demo content, not school content, and were not carried over; say if any of them should be.
 - The vendor's homepage section set differs from the school's approved page (six stages vs. five programs, a "Results" statement, an application-process band); the school's content files decide the sections, so the page keeps the school's.

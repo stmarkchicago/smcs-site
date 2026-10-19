@@ -1,6 +1,6 @@
 # St. Mark Christian School — Website
 
-Rebuild of the St. Mark Christian School website and its block CMS. Every page is rendered on the server from the school's content files (Website Design Directive V6, 30 September 2026), assembled only from the blocks of the school's block inventory, in the look of the vendor's template 1 (the `vendor` theme; the directive's own palette remains as the `classical` theme).
+Rebuild of the St. Mark Christian School website and its block CMS. Every page is rendered on the server from the school's content files (Website Design Directive V6, 30 September 2026), assembled only from the blocks of the school's block inventory, in the directive's own palette and type (the `classical` theme, the default). The look of the vendor's template 1 is kept as the `vendor` theme, one setting away, for the school to approve or decline.
 
 ## Run it
 
@@ -20,11 +20,12 @@ npm run start             # http://localhost:3000 · the CMS at /admin (server.j
 |---|---|
 | `npm run check:crawl` | The school's acceptance checks (punch list §1): H1 and text in a plain fetch, titles with a hyphen, sitemap of 25 addresses, robots file, 404 status, the two 301 redirects, no noindex, no Squarespace or Google-hosted assets, alt text, structured data |
 | `npm run check:fidelity` | The rendered body of every page is identical to the school's mockup of it, after the review aids are removed; differences land in `tools/out/fidelity/` |
+| `npm run check:contrast` | The directive's checking script (§2.1): every text colour on every page against its background, WCAG 2.2 AA, under both themes; under the classical theme every colour must be one of the directive's eight. Needs the test CMS (`CMS_DATA_DIR=tools/out/cms-test`) |
 | `npm test` | Unit tests for the content parser and the inline/paragraph markup rules |
 | `npx playwright test tests/launch.spec.ts` | The production server: health, compression, caching, every Squarespace address redirecting, no cookie on public pages, the two analytics events and nothing else |
 | `npx playwright test tests/admin.spec.ts` | The CMS: sign-in, editing a block, draft preview, the CONFIRM publish gate, publishing, collections, settings, the image library |
 | `npx playwright test tests/pages.spec.ts tests/behaviour.spec.ts` | Every page loads with no console errors or missing assets; fonts come from the site; the header, menus, phone drawer, stepper and reduced-motion behaviour; pages read fully without JavaScript |
-| `npx playwright test tests/visual.spec.ts` | Screenshots of every page at 1440, 1280, 980 and 640 px into `tools/out/screenshots/`, no sideways scroll; with `VISUAL_MODE=mockup` (the classical theme) a pixel comparison against the mockups |
+| `npx playwright test tests/visual.spec.ts` | Every page at 1440, 1280, 980 and 640 px compared pixel by pixel with its mockup, into `tools/out/screenshots/`; with `VISUAL_MODE=vendor` the vendor theme is photographed instead and checked for sideways scroll |
 
 The check and Playwright commands expect the production server on port 3000 (`npm run build && bash tools/serve.sh`).
 
@@ -49,8 +50,8 @@ tools/seed/redirects-squarespace.json   every old Squarespace address → its ne
 server.js                 the production server (Express) · app/analytics.server.ts  page views + two events, server-side
 infra/                    Bicep for Container Apps, Cosmos DB, Storage, Application Insights, with the deployment steps
 .github/workflows/        ci.yml (every check on every push) · deploy.yml (image → GHCR → Container Apps) · seed.yml
-app/site.css              the base design system, as the mockups ship it (the classical theme) · public/site.js  its script
-app/themes/vendor.css     the vendor theme (template 1's look: navy and gold, Spectral and Hanken Grotesk), the default
+app/site.css              the design system, as the mockups ship it (the classical theme, the default) · public/site.js  its script
+app/themes/vendor.css     the vendor theme (template 1's look: navy and gold, Spectral and Hanken Grotesk), an option
 app/cms/objects.ts        the content model as data: object types (the site settings, the collections) with editable fields
 public/hero-video.js      plays the homepage hero's optional clip (MP4/WebM from the library) where motion is allowed; the photo is its poster
 public/fonts/             Cormorant Garamond, EB Garamond, Source Sans 3, self-hosted (SIL OFL)
@@ -59,7 +60,7 @@ tests/                    Playwright suites and unit tests
 
 When sources disagree: Directive V6 → Addendum 1 → Punch List → content files → mockups.
 
-Project findings and decisions: `Documentation/PROJECT-FUNDAMENTALS.md`. Review guides: `Documentation/REVIEW-GUIDE-phase-1.md`, `-phase-2.md`, `-phase-3.md`, `-revision-1.md` (the vendor look and the object-driven CMS). Launch: `Documentation/LAUNCH-CHECKLIST.md`, `Documentation/PRIVACY-ANSWERS-draft.md`, `infra/README.md`.
+Project findings and decisions: `Documentation/PROJECT-FUNDAMENTALS.md`. Review guides: `Documentation/REVIEW-GUIDE-phase-1.md`, `-phase-2.md`, `-phase-3.md`, `-revision-1.md` (the vendor look, the object-driven CMS, the hero video, and revision 3: the directive's palette and type restored as the default). Launch: `Documentation/LAUNCH-CHECKLIST.md`, `Documentation/PRIVACY-ANSWERS-draft.md`, `infra/README.md`.
 
 ## Status
 

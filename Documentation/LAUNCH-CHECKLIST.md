@@ -15,7 +15,9 @@ Everything between a working build and the new site answering at www.stmarkchris
 
 7. Answer the 27 open `[[CONFIRM]]` marks (Dashboard → Open CONFIRM marks): the Gala, the parent-teacher conferences and winter break dates, the sample News and Voices entries' dates, the staff biographies, the headshots of Samantha Florey and Katharine Kotecki, the five privacy facts (item 12 below).
 8. Replace the placeholder News & Stories, Voices and Events entries with real ones (two or three posts, three or four Voices entries, the year's events and feast days). Delete the records marked "sample".
-9. Set the Gala block's state (hidden until the spring).
+9. Set the Gala block's state (hidden until the spring; the seed carries the mockup's announced state).
+9a. Theme: the site ships the directive's palette and type (`classical`). Switch to `vendor` (Site settings → theme) only on the school's written approval of template 1's look, which the directive's §2.2 sets aside.
+9b. Tell Fr. Theo: the FACTS addresses keep their `districtCode` and `memberId` parameters (the content files carry them; without them FACTS cannot tell which school); the site counts "inquiry form opened" and "visit requested", not "form sent", because the FACTS form runs on another origin; the hero video option is off.
 10. Upload the commissioned photographs as they arrive (Images → Replace keeps the address); leave the provisional captions switched off (Settings).
 11. Confirm the NKJV notice wording against the publisher's permissions page; edit it in Settings if it changes.
 12. The Privacy Policy: paste the five answers from `Documentation/PRIVACY-ANSWERS-draft.md` once Fr. Theo accepts them; set "Last updated" to the launch date; the school's counsel confirms the page.

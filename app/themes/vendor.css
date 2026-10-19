@@ -107,7 +107,8 @@ a:hover { color: var(--lapis); }
 /* ---------- header ---------- */
 .site-header--bar { background: var(--white); border-top: 0; box-shadow: 0 1px 0 var(--rule); }
 .brand { color: var(--lapis); }
-.brand img { background: var(--white); padding: 3px; box-shadow: var(--shadow-crest); }
+/* the crest: the round seal on whatever ground is behind it, nothing painted behind it (directive §6.2, Part 12) */
+.brand img { background: none; padding: 0; box-shadow: none; }
 .brand-name { font: 500 1.2rem/1.1 var(--font-display); }
 .nav-group > summary { font: 500 .98rem/1 var(--font-ui); color: var(--ink); }
 .nav-group > summary:hover, .nav-group[open] > summary { background: var(--mist); color: var(--lapis); }
@@ -116,7 +117,7 @@ a:hover { color: var(--lapis); }
 .nav-menu a:hover { background: var(--mist); color: var(--lapis); }
 .nav-menu a[aria-current="page"] { color: var(--sky-ink); }
 .menu-tag { color: var(--sky-ink); border-color: var(--sky-ink); }
-.js .has-dark-hero .site-header--bar:not(.is-solid):not(.drawer-open) .brand img { box-shadow: var(--shadow-crest); }
+.js .has-dark-hero .site-header--bar:not(.is-solid):not(.drawer-open) .brand img { box-shadow: none; }
 .js .has-dark-hero .site-header--bar:not(.is-solid):not(.drawer-open) .brand-name { color: var(--white); }
 .js .has-dark-hero .site-header--bar:not(.is-solid):not(.drawer-open) .nav-group > summary:hover,
 .js .has-dark-hero .site-header--bar:not(.is-solid):not(.drawer-open) .nav-group[open] > summary { background: rgba(255, 255, 255, .14); }
@@ -333,3 +334,7 @@ main > .b-cross-divider.cross-crimson + section { padding-top: 1.75rem; }
 
 /* the Scripture notice and small print */
 .footer-notice { color: rgba(255, 255, 255, .6); }
+
+/* ---------- AA (directive §2.1): no gold text on a light ground, no light text on gold ---------- */
+.tile .tag { background: var(--lapis); color: var(--white); }
+.tile h3 .arr, .tile:hover h3 .arr { color: var(--sky-ink); }

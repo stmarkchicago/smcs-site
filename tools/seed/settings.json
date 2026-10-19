@@ -30,8 +30,8 @@
   "brightwheel": "https://mybrightwheel.com",
   "headerStyle": "bar",
   "theme": {
-    "name": "vendor",
-    "_names": "vendor = the look of the vendor's template 1 (sitebrewers.com/stmark); classical = the school's V6 directive palette and type (the mockups)",
+    "name": "classical",
+    "_names": "classical = the directive's palette and type (the mockups), the default; vendor = the look of the vendor's template 1 (sitebrewers.com/stmark), kept as an option",
     "tokens": {
       "lapis": "#1c2f5e",
       "lapis-deep": "#121f42",

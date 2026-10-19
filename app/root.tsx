@@ -52,10 +52,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const pageData = splat ?? home ?? preview;
   // Every page opens with a dark hero, so the header starts transparent over it (directive §6.2).
   const bodyClass = pageData ? `page-${pageData.page.slug} has-dark-hero` : undefined;
-  // The theme: template 1's look (vendor) or the school's directive palette (classical); its tokens
+  // The theme: the school's directive palette and type (classical, the default) or template 1's look (vendor); its tokens
   // come from the settings so an administrator can tune them without a build.
   const theme = (settings as { theme?: { name?: string; tokens?: Record<string, string> } } | undefined)?.theme;
-  const themeName = theme?.name === "classical" ? "classical" : "vendor";
+  const themeName = theme?.name === "vendor" ? "vendor" : "classical";
   const themeCss = themeName === "vendor" ? vendorCss : siteCss;
   const fontsCss = themeName === "vendor" ? "/fonts/fonts-vendor.css" : "/fonts/fonts.css";
   const tokenCss = theme?.tokens

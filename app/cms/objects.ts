@@ -81,7 +81,7 @@ export const SITE_TYPE: ObjectType = {
     obj(
       "theme",
       [
-        enumf("name", ["vendor", "classical"], { default: "vendor", locked: true, label: "Theme", hint: "vendor: the look of the vendor's template 1 · classical: the school's directive palette and type (the mockups)" }),
+        enumf("name", ["classical", "vendor"], { default: "classical", locked: true, label: "Theme", hint: "classical: the directive's palette and type (Parts 2 and 3; the mockups) · vendor: the look of the vendor's template 1, which the directive's palette rule sets aside until the school approves it" }),
         { name: "tokens", type: "map", locked: true, label: "Colour tokens", hint: "CSS custom properties the theme reads (lapis, lapis-deep, sky, sky-ink, gilt, gilt-soft, mist, ink, ink-soft, rule)" },
       ],
       { locked: true },
