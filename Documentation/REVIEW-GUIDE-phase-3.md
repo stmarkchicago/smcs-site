@@ -2,6 +2,8 @@
 
 How to read the `phase-3/launch` branch (stacked on `phase-2/cms`) in order. Nothing in this phase has been deployed: the session had no Azure access, so the infrastructure is written and the server is proven locally.
 
+The branch also carries the three later revisions, folded in on 19 October 2026 so that the stack stays one PR per phase: the vendor look as an optional theme and the object-driven CMS (revision 1), the hero video (revision 2), and the directive's palette and type restored as the default with its contrast checker (revision 3). They are read after section 6, in `REVIEW-GUIDE-revision-1.md` (sections 1 to 5).
+
 ## 0. Run it first (10 minutes)
 
 ```
