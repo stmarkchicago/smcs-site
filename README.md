@@ -1,20 +1,52 @@
 # St. Mark Christian School — Website
 
-Rebuild of the St. Mark Christian School website and its block CMS, per the school's Website Design Directive V6 (30 September 2026).
+Rebuild of the St. Mark Christian School website and its block CMS, per the school's Website Design Directive V6 (30 September 2026). Every page is rendered on the server from the school's content files, assembled only from the blocks of the school's block inventory.
 
-## Documentation
+## Run it
 
-All source material from the school and the project findings live in `Documentation/`:
+```
+npm install
+npm run content:import    # Documentation/ → data/site.json + public/images (idempotent)
+npm run build
+npm run start             # http://localhost:3000
+```
 
-| Path | What it is |
+`npm run dev` serves the app with hot reload on port 5173.
+
+## Check it
+
+| Command | What it proves |
 |---|---|
-| `Documentation/PROJECT-FUNDAMENTALS.md` | Project findings, architecture, decisions, launch requirements |
-| `Documentation/261005-SMCS-Website-Punch-List-IT.docx` | IT requirements for the production build (5 Oct 2026) |
-| `Documentation/261005-SMCS-V6-Design-Package/` | Directive V6, HTML mockups, content files (text of record), block inventory |
-| `Documentation/261009-SMCS-V6-Package-Addendum-1/` | Addendum 1 (9 Oct 2026): replaces ten content files and mockups, adds the Our Approach illustration |
+| `npm run check:crawl` | The school's acceptance checks (punch list §1): H1 and text in a plain fetch, titles with a hyphen, sitemap of 25 addresses, robots file, 404 status, the two 301 redirects, no noindex, no Squarespace or Google-hosted assets, alt text, structured data |
+| `npm run check:fidelity` | The rendered body of every page is identical to the school's mockup of it, after the review aids are removed; differences land in `tools/out/fidelity/` |
+| `npm test` | Unit tests for the content parser and the inline/paragraph markup rules |
+| `npx playwright test tests/pages.spec.ts tests/behaviour.spec.ts` | Every page loads with no console errors or missing assets; fonts come from the site; the header, menus, phone drawer, stepper and reduced-motion behaviour; pages read fully without JavaScript |
+| `npx playwright test tests/visual.spec.ts` | Screenshots of every page against the mockup at 1440, 1280, 980 and 640 px; images in `tools/out/screenshots/` |
+
+The check and Playwright commands expect the production server on port 3000 (`npm run build && bash tools/serve.sh`).
+
+## How it is put together
+
+```
+Documentation/            the school's packages: directive, mockups, content files, block inventory (source of truth)
+tools/generate-schema.ts  block-inventory.md → app/schema/blocks.generated.ts (Zod schemas + field specs)
+tools/import-content.ts   content files (package + addendum) → data/site.json; images → public/images
+tools/seed/settings.json  the site settings (contact, menus, footer, CTAs, FACTS addresses, redirects)
+app/root.tsx              the document: head, header, footer; no React runtime is shipped to the public pages
+app/routes/page.tsx       looks a page up by its address; 404 and the 301 redirects
+app/routes/sitemap.ts     sitemap.xml · app/routes/robots.ts  robots.txt
+app/blocks/*.tsx          one component per block of the inventory (34)
+app/lib/render.tsx        the content files' markup rules (inline marks, paragraphs, CONFIRM marks, nowrap)
+app/lib/site.server.ts    the content repository (file-backed now; Cosmos DB in the CMS phase)
+app/site.css              the design system, as the mockups ship it · public/site.js  its script
+public/fonts/             Cormorant Garamond, EB Garamond, Source Sans 3, self-hosted (SIL OFL)
+tests/                    Playwright suites and unit tests
+```
 
 When sources disagree: Directive V6 → Addendum 1 → Punch List → content files → mockups.
 
+Project findings and decisions: `Documentation/PROJECT-FUNDAMENTALS.md`. Phase 1 review guide: `Documentation/REVIEW-GUIDE-phase-1.md`.
+
 ## Status
 
-Phase 0 (fundamentals) complete. Build not yet started.
+Phase 1 (foundation): the twenty-five pages rendered on the server, passing the school's checks. Phase 2 is the CMS; Phase 3 is hosting on Azure Container Apps, analytics and the cutover.
