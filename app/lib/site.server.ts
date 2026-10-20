@@ -32,12 +32,20 @@ export async function listPages(): Promise<Page[]> {
   return (await getPublishedSite()).pages;
 }
 
-export async function getRedirect(pathname: string): Promise<string | undefined> {
+export function matchRedirect(redirects: { from: string; to: string }[], pathname: string): string | undefined {
   const p = normalizePath(pathname);
-  return (await getSettings()).redirects.find((r) => r.from === p)?.to;
+  for (const r of redirects) {
+    if (r.from === p) return r.to;
+    if (r.from.endsWith("/*") && (p === r.from.slice(0, -2) || p.startsWith(r.from.slice(0, -1)))) return r.to;
+  }
+  return undefined;
+}
+
+export async function getRedirect(pathname: string): Promise<string | undefined> {
+  return matchRedirect((await getSettings()).redirects, pathname);
 }
 
 /** "Page - St. Mark Christian School"; the homepage carries its own full title. */
 export function pageTitle(page: Page, settings: SiteSettings): string {
-  return page.path === "/" ? settings.homeTitle : page.title + settings.titleSuffix;
+  return page.path === "/" ? settings.homeTitle : `${page.title} ${settings.titleSuffix.trim()}`;
 }

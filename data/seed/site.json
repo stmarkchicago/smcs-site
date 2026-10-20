@@ -3,7 +3,7 @@
     "siteName": "St. Mark Christian School",
     "tagline": "Ancient Christianity Forming the Whole Child",
     "homeTitle": "St. Mark Christian School - Ancient Christianity Forming the Whole Child",
-    "titleSuffix": " - St. Mark Christian School",
+    "titleSuffix": "- St. Mark Christian School",
     "siteUrl": "https://new.stmarkchristian.school",
     "contact": {
       "phone": "(630) 986-1100",
@@ -30,6 +30,22 @@
     "donate": "https://www.stmarkchristian.school/donate",
     "brightwheel": "https://mybrightwheel.com",
     "headerStyle": "bar",
+    "theme": {
+      "name": "classical",
+      "_names": "classical = the directive's palette and type (the mockups), the default; vendor = the look of the vendor's template 1 (sitebrewers.com/stmark), kept as an option",
+      "tokens": {
+        "lapis": "#1c2f5e",
+        "lapis-deep": "#121f42",
+        "sky": "#3c87bf",
+        "sky-ink": "#2a6c9e",
+        "gilt": "#c29b45",
+        "gilt-soft": "#e7d4a4",
+        "mist": "#eef3f8",
+        "ink": "#1a2238",
+        "ink-soft": "#4a5570",
+        "rule": "#d8e0ea"
+      }
+    },
     "crest": "/images/crest.png",
     "identityBar": [
       "Orthodox",
@@ -228,6 +244,166 @@
       {
         "from": "/programs/the-montessori-method",
         "to": "/programs/the-montessori-environment"
+      },
+      {
+        "from": "/home",
+        "to": "/"
+      },
+      {
+        "from": "/home-1",
+        "to": "/"
+      },
+      {
+        "from": "/home-2",
+        "to": "/"
+      },
+      {
+        "from": "/about-us",
+        "to": "/about/about-st-marks"
+      },
+      {
+        "from": "/about-us-1",
+        "to": "/about/about-st-marks"
+      },
+      {
+        "from": "/statementoffaith",
+        "to": "/about/statement-of-faith"
+      },
+      {
+        "from": "/staff",
+        "to": "/about/faculty-staff"
+      },
+      {
+        "from": "/employment",
+        "to": "/about/faculty-staff#join-our-team"
+      },
+      {
+        "from": "/infant-toddler",
+        "to": "/programs/early-childhood-education"
+      },
+      {
+        "from": "/portfolio-1/infant-toddler",
+        "to": "/programs/early-childhood-education"
+      },
+      {
+        "from": "/preschool",
+        "to": "/programs/foundations"
+      },
+      {
+        "from": "/portfolio-1/preschool",
+        "to": "/programs/foundations"
+      },
+      {
+        "from": "/kindergarten",
+        "to": "/programs/foundations"
+      },
+      {
+        "from": "/portfolio-1/kindergarten",
+        "to": "/programs/foundations"
+      },
+      {
+        "from": "/elementary",
+        "to": "/programs/programs-overview"
+      },
+      {
+        "from": "/portfolio-1/elementary",
+        "to": "/programs/programs-overview"
+      },
+      {
+        "from": "/portfolio-1",
+        "to": "/programs/programs-overview"
+      },
+      {
+        "from": "/classical-education",
+        "to": "/programs/christian-classical-education"
+      },
+      {
+        "from": "/why-montessori",
+        "to": "/programs/the-montessori-environment"
+      },
+      {
+        "from": "/christianeducation",
+        "to": "/formation/a-holistic-christian-education"
+      },
+      {
+        "from": "/orthodoxy",
+        "to": "/formation/our-orthodox-faith"
+      },
+      {
+        "from": "/applicationprocess",
+        "to": "/admissions/apply"
+      },
+      {
+        "from": "/register",
+        "to": "/admissions/apply"
+      },
+      {
+        "from": "/infoform",
+        "to": "/admissions/inquire"
+      },
+      {
+        "from": "/inquiry1",
+        "to": "/admissions/inquire"
+      },
+      {
+        "from": "/learnmore",
+        "to": "/admissions/inquire"
+      },
+      {
+        "from": "/scholarship",
+        "to": "/admissions/tuition-scholarships"
+      },
+      {
+        "from": "/scholarship-2",
+        "to": "/admissions/tuition-scholarships"
+      },
+      {
+        "from": "/parent-portal",
+        "to": "https://accounts.renweb.com/Account/Login"
+      },
+      {
+        "from": "/gala2026",
+        "to": "/community/events-calendar#gala"
+      },
+      {
+        "from": "/gala-registration-form",
+        "to": "/community/events-calendar#gala"
+      },
+      {
+        "from": "/gala-sponsorship-form",
+        "to": "/community/events-calendar#gala"
+      },
+      {
+        "from": "/monthly-highlights",
+        "to": "/community/news-stories"
+      },
+      {
+        "from": "/monthly-highlights/*",
+        "to": "/community/news-stories"
+      },
+      {
+        "from": "/newsletters",
+        "to": "/community/news-stories"
+      },
+      {
+        "from": "/testimonials",
+        "to": "/community/voices"
+      },
+      {
+        "from": "/summercamp",
+        "to": "/programs/programs-overview"
+      },
+      {
+        "from": "/gallery",
+        "to": "/"
+      },
+      {
+        "from": "/live",
+        "to": "/"
+      },
+      {
+        "from": "/store",
+        "to": "/"
       }
     ]
   },

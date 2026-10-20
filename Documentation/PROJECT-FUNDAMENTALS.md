@@ -89,8 +89,8 @@ Conclusion → the Azure tenant, Cosmos, Blob and Entra already exist. The front
 
 - Phase 0 (done) → fundamentals, source audit, worklog
 - Phase 1 (done, 17 Oct 2026, branch `phase-1/foundation`) → schema from inventory, importer, design-system port, all 25 pages rendered by SSR; passes the punch-list checks, DOM-identical and pixel-identical to the mockups. See `REVIEW-GUIDE-phase-1.md`.
-- Phase 2 → CMS: auth, block editor, collections, media, publish flow, confirm gate
-- Phase 3 → SEO/redirects/analytics, privacy answers to Fr. Theo, Squarespace 301 map, DNS cutover, Squarespace retirement
+- Phase 2 (done, 17 Oct 2026, branch `phase-2/cms`) → Entra ID sign-in, block editor, draft/preview/publish with the CONFIRM gate, collections, settings, image library, audit log. See `REVIEW-GUIDE-phase-2.md`.
+- Phase 3 (built, not deployed, 18 Oct 2026, branch `phase-3/launch`) → Express server with App Insights, Bicep + GitHub Actions, Squarespace 301 map, `LAUNCH-CHECKLIST.md`, `PRIVACY-ANSWERS-draft.md`. Deployment waits on Azure access. See `REVIEW-GUIDE-phase-3.md`.
 
 ## 7. Owner decisions (16 Oct 2026)
 

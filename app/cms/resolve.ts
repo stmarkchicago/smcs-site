@@ -7,18 +7,12 @@ import type { Block } from "~/schema/blocks.generated";
 import type { Page } from "~/lib/types";
 import type { CollectionName, CollectionRecord, PublishedSite } from "./types";
 
-const ITEM_FIELDS: Record<CollectionName, string[]> = {
-  staff: ["group", "name", "role", "photo", "alt", "bio_url"],
-  testimonials: ["quote", "attribution"],
-  news: ["meta", "title", "body", "photo", "alt", "caption", "link_label", "url"],
-  events: ["meta", "title", "body", "link_label", "url"],
-  voices: ["meta", "title", "body", "photo", "alt", "caption", "link_label", "url"],
-};
+const SYSTEM = new Set(["id", "collection", "order", "active", "updatedAt", "updatedBy", "sample", "permission_on_file", "featured", "category", "date", "bio", "author", "author_title", "author_photo", "calendar_label"]);
 
-function toItem(record: CollectionRecord, collection: CollectionName): Record<string, unknown> {
+/** A record as the block item: every field the record carries, less the CMS's own. */
+function toItem(record: CollectionRecord): Record<string, unknown> {
   const item: Record<string, unknown> = {};
-  for (const f of ITEM_FIELDS[collection]) if (record[f] !== undefined && record[f] !== "") item[f] = record[f];
-  if (collection === "staff" && !item.alt && record.name) item.alt = `Portrait of ${record.name}.`;
+  for (const [k, v] of Object.entries(record)) if (!SYSTEM.has(k) && v !== undefined && v !== "") item[k] = v;
   return item;
 }
 
@@ -29,7 +23,7 @@ export function resolveBlock(block: Block, collections: PublishedSite["collectio
   let records = collections[source] ?? [];
   if (fields.category) records = records.filter((r) => r.category === fields.category);
   if (fields.limit) records = records.slice(0, fields.limit);
-  return { ...block, items: records.map((r) => toItem(r, source)) } as Block;
+  return { ...block, items: records.map((r) => toItem(r)) } as Block;
 }
 
 export function resolvePage(page: Page, collections: PublishedSite["collections"]): Page {

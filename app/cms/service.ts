@@ -8,8 +8,8 @@ import type { Page, SiteSettings } from "~/lib/types";
 import { getRepository } from "./repository";
 import { invalidateSite } from "./site.server";
 import { findConfirms } from "./confirms";
-import { recordSchema } from "./collections";
-import { getMediaStore, mediaPathFor, processImage, variantPath } from "./media";
+import { getType, getTypes, schemaFor, validateType, type ObjectType } from "./objects";
+import { getMediaStore, isVideo, mediaPathFor, processMedia, variantPath } from "./media";
 import type { CmsUser, CollectionName, CollectionRecord, MediaDoc, PageDoc } from "./types";
 
 async function audit(user: CmsUser, action: string, target: string, detail?: string) {
@@ -53,6 +53,15 @@ export function validateBlock(candidate: unknown): { ok: true; block: Block } | 
 export async function updateBlock(user: CmsUser, slug: string, index: number, block: Block) {
   const doc = await getPageDoc(slug);
   if (index < 0 || index >= doc.draft.blocks.length) throw new CmsError("No such block");
+  const source = (block.fields as { source?: string }).source;
+  if (source) {
+    const repo = await getRepository();
+    const type = await getType(repo, source);
+    if (!type || type.kind !== "collection") {
+      const names = (await getTypes(repo)).filter((t) => t.kind === "collection").map((t) => t.name).join(", ");
+      throw new CmsError(`"${source}" is not a collection; the block's items can come from: ${names}`);
+    }
+  }
   doc.draft.blocks[index] = block;
   await savePageDraft(user, slug, doc.draft, "block.save", `${block.type} #${index + 1}`);
 }
@@ -147,13 +156,15 @@ export async function discardDraft(user: CmsUser, slug: string) {
 
 export async function saveRecord(user: CmsUser, collection: CollectionName, id: string | null, fields: Record<string, unknown>) {
   const repo = await getRepository();
-  const r = recordSchema(collection).safeParse(fields);
+  const type = await getType(repo, collection);
+  if (!type || type.kind !== "collection") throw new CmsError(`No collection named ${collection}`);
+  const r = schemaFor(type.fields).safeParse(fields);
   if (!r.success) throw new CmsError("The record has errors", r.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`));
   const existing = id ? await repo.getRecord(collection, id) : null;
   const all = await repo.listRecords(collection);
   const record: CollectionRecord = {
     ...(existing ?? {}),
-    ...r.data,
+    ...(r.data as Record<string, unknown>),
     id: existing?.id ?? id ?? randomUUID(),
     collection,
     order: existing?.order ?? (all.length ? Math.max(...all.map((x) => x.order)) + 1 : 0),
@@ -199,27 +210,86 @@ export async function deleteRecord(user: CmsUser, collection: CollectionName, id
   invalidateSite();
 }
 
-/* ---------- settings ---------- */
+/* ---------- settings (the `site` singleton) ---------- */
 
 export async function saveSettings(user: CmsUser, settings: SiteSettings) {
   const repo = await getRepository();
+  const type = await getType(repo, "site");
+  if (type) {
+    const r = schemaFor(type.fields).safeParse(settings);
+    if (!r.success) throw new CmsError("The settings have errors", r.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`));
+  }
   await repo.saveSettings({ ...settings, id: "site", updatedAt: new Date().toISOString(), updatedBy: user.email });
   await audit(user, "settings.save", "site");
+  invalidateSite();
+}
+
+/** A singleton's value: the site settings today; any singleton type an administrator adds is kept as a record. */
+export async function getSingleton(name: string): Promise<Record<string, unknown>> {
+  const repo = await getRepository();
+  if (name === "site") {
+    const s = await repo.getSettings();
+    if (!s) return {};
+    const { id: _id, updatedAt: _u, updatedBy: _b, ...rest } = s;
+    return rest;
+  }
+  const r = await repo.getRecord(name, name);
+  if (!r) return {};
+  const { id: _id, collection: _c, order: _o, active: _a, updatedAt: _u, updatedBy: _b, ...rest } = r;
+  return rest;
+}
+
+export async function saveSingleton(user: CmsUser, name: string, value: Record<string, unknown>) {
+  const repo = await getRepository();
+  const type = await getType(repo, name);
+  if (!type || type.kind !== "singleton") throw new CmsError(`No singleton named ${name}`);
+  if (name === "site") return saveSettings(user, value as unknown as SiteSettings);
+  const r = schemaFor(type.fields).safeParse(value);
+  if (!r.success) throw new CmsError("The record has errors", r.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`));
+  await repo.saveRecord({ ...(r.data as Record<string, unknown>), id: name, collection: name, order: 0, active: true, updatedAt: new Date().toISOString(), updatedBy: user.email });
+  await audit(user, "record.save", `${name}/${name}`);
+  invalidateSite();
+}
+
+/* ---------- object types ---------- */
+
+export async function saveType(user: CmsUser, type: ObjectType) {
+  const repo = await getRepository();
+  const previous = (await getTypes(repo)).find((t) => t.name === type.name);
+  if (previous?.kind && previous.kind !== type.kind) throw new CmsError("A type's kind (collection or singleton) cannot change");
+  const issues = validateType(type, previous);
+  if (issues.length) throw new CmsError("The type has errors", issues);
+  await repo.saveType({ ...type, id: type.name, builtIn: previous?.builtIn ?? type.builtIn, updatedAt: new Date().toISOString(), updatedBy: user.email });
+  await audit(user, previous ? "type.save" : "type.create", type.name);
+  invalidateSite();
+}
+
+export async function deleteType(user: CmsUser, name: string) {
+  const repo = await getRepository();
+  const type = (await getTypes(repo)).find((t) => t.name === name);
+  if (!type) return;
+  if (type.builtIn) throw new CmsError("Built-in types cannot be deleted; remove their records instead");
+  const records = await repo.listRecords(name);
+  if (records.length) throw new CmsError(`${name} still holds ${records.length} record${records.length === 1 ? "" : "s"}`);
+  await repo.deleteType(name);
+  await audit(user, "type.delete", name);
   invalidateSite();
 }
 
 /* ---------- media ---------- */
 
 export async function uploadMedia(user: CmsUser, file: File, alt: string, opts: { replace?: string; decorative?: boolean; provisional?: boolean } = {}) {
-  if (!file.size) throw new CmsError("Choose an image file");
-  if (!alt.trim() && !opts.decorative) throw new CmsError("Alt text is required on every image (empty only when it is decorative)");
+  if (!file.size) throw new CmsError("Choose an image or video file");
+  const video = isVideo(file.name);
+  if (!video && !alt.trim() && !opts.decorative) throw new CmsError("Alt text is required on every image (empty only when it is decorative)");
   const repo = await getRepository();
   const store = await getMediaStore();
   const input = Buffer.from(await file.arrayBuffer());
-  const processed = await processImage(input, file.name);
+  const processed = await processMedia(input, file.name);
   const converted = processed.contentType === "image/webp";
   const path = opts.replace ?? mediaPathFor(file.name, converted);
-  if (!opts.replace && (await repo.getMedia(path))) throw new CmsError(`An image named ${path} already exists; choose another file name or replace it`);
+  if (!opts.replace && (await repo.getMedia(path))) throw new CmsError(`A file named ${path} already exists; choose another file name or replace it`);
+  if (opts.replace && isVideo(opts.replace) !== video) throw new CmsError("A video can only be replaced by a video, and an image by an image");
   await store.put(path, processed.bytes, processed.contentType);
   const variants: Record<string, string> = {};
   for (const v of processed.variants) {
@@ -230,7 +300,7 @@ export async function uploadMedia(user: CmsUser, file: File, alt: string, opts: 
   const doc: MediaDoc = {
     id: path,
     alt: alt.trim(),
-    decorative: !!opts.decorative,
+    decorative: video || !!opts.decorative,
     width: processed.width,
     height: processed.height,
     contentType: processed.contentType,
@@ -265,8 +335,9 @@ export async function mediaUsage(id: string): Promise<string[]> {
     if (mentions(p.draft.blocks)) uses.push(`page ${p.id} (draft)`);
     if (p.published && mentions(p.published.blocks)) uses.push(`page ${p.id} (published)`);
   }
-  for (const c of ["news", "events", "voices", "staff", "testimonials"] as CollectionName[]) {
-    for (const r of await repo.listRecords(c)) if (mentions(r)) uses.push(`${c}/${r.id}`);
+  for (const t of await getTypes(repo)) {
+    if (t.kind !== "collection") continue;
+    for (const r of await repo.listRecords(t.name)) if (mentions(r)) uses.push(`${t.name}/${r.id}`);
   }
   const settings = await repo.getSettings();
   if (settings && mentions(settings)) uses.push("settings");

@@ -1,16 +1,19 @@
 import { Form, NavLink, Outlet } from "react-router";
 import type { Route } from "./+types/admin";
 import { requireUser } from "~/cms/auth.server";
-import { COLLECTIONS } from "~/cms/collections";
+import { getRepository } from "~/cms/repository";
+import { getTypes } from "~/cms/objects";
 
 export async function loader({ request }: Route.LoaderArgs) {
   const url = new URL(request.url);
-  if (url.pathname === "/admin/login" || url.pathname === "/admin/auth/callback") return { user: null };
-  return { user: await requireUser(request) };
+  if (url.pathname === "/admin/login" || url.pathname === "/admin/auth/callback") return { user: null, types: [] };
+  const user = await requireUser(request);
+  const types = (await getTypes(await getRepository())).map((t) => ({ name: t.name, label: t.label, kind: t.kind }));
+  return { user, types };
 }
 
 export default function Admin({ loaderData }: Route.ComponentProps) {
-  const { user } = loaderData;
+  const { user, types } = loaderData;
   if (!user) return <Outlet />;
   const item = (to: string, label: string) => (
     <NavLink to={to} className="item" end={to === "/admin"}>
@@ -26,10 +29,11 @@ export default function Admin({ loaderData }: Route.ComponentProps) {
         {item("/admin", "Dashboard")}
         {item("/admin/pages", "Pages")}
         <h2>Collections</h2>
-        {Object.values(COLLECTIONS).map((c) => item(`/admin/collections/${c.name}`, c.label))}
+        {types.filter((t) => t.kind === "collection").map((t) => item(`/admin/objects/${t.name}`, t.label))}
         <h2>Site</h2>
+        {types.filter((t) => t.kind === "singleton").map((t) => item(`/admin/objects/${t.name}`, t.label))}
         {item("/admin/media", "Images")}
-        {item("/admin/settings", "Settings")}
+        {user.role === "admin" && item("/admin/types", "Content types")}
         {item("/admin/confirms", "Open CONFIRM marks")}
         {item("/admin/audit", "Audit log")}
         <div className="user">

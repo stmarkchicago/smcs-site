@@ -1,0 +1,41 @@
+name: Seed the content
+
+# Fills an empty production repository from the content package (once, or again with force).
+# The Actions identity needs Cosmos DB Data Contributor and Storage Blob Data Contributor.
+
+on:
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Reseed even if the repository already holds a site"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  seed:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - name: Seed
+        env:
+          COSMOS_ENDPOINT: ${{ vars.COSMOS_ENDPOINT }}
+          COSMOS_DATABASE: stmark
+          AZURE_STORAGE_ACCOUNT: ${{ vars.AZURE_STORAGE_ACCOUNT }}
+          AZURE_STORAGE_CONTAINER: media
+        run: |
+          npm run content:import
+          npx tsx tools/seed-cms.ts ${{ inputs.force && '--force' || '' }}

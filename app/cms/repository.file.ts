@@ -6,6 +6,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "
 import { join } from "node:path";
 import type { ContentRepository } from "./repository";
 import type { AuditEntry, CollectionName, CollectionRecord, MediaDoc, PageDoc, SettingsDoc } from "./types";
+import type { ObjectType } from "./objects";
 
 export class FileRepository implements ContentRepository {
   constructor(private dir: string) {
@@ -89,6 +90,23 @@ export class FileRepository implements ContentRepository {
     this.write(
       "media",
       (await this.listMedia()).filter((m) => m.id !== id),
+    );
+  }
+
+  async listTypes() {
+    return this.read<ObjectType[]>("types", []);
+  }
+  async saveType(type: ObjectType) {
+    const all = await this.listTypes();
+    const i = all.findIndex((t) => t.name === type.name);
+    if (i >= 0) all[i] = type;
+    else all.push(type);
+    this.write("types", all);
+  }
+  async deleteType(name: string) {
+    this.write(
+      "types",
+      (await this.listTypes()).filter((t) => t.name !== name),
     );
   }
 

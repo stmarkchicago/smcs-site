@@ -15,7 +15,7 @@ export const BLOCK_SPECS: Record<string, BlockSpec> = {
   "hero-home": {
     name: "hero-home",
     description: "Homepage hero: one full-bleed photograph under the Deep Heritage Blue overlay; optional announcement pill; school name line, tagline (the page H1), headline; one button (Inquire) with Visit as a text link beneath (ruling A4).",
-    fields: [{ name: "photo", type: "img", required: true, default: "" }, { name: "alt", type: "text", required: true, default: "" }, { name: "caption", type: "text", required: true, default: "" }, { name: "photo_position", type: "plain", required: false, default: "50% 0%" }, { name: "announcement", type: "text", required: false, default: "" }, { name: "announcement_tag", type: "text", required: false, default: "" }, { name: "announcement_link", type: "url", required: false, default: "" }, { name: "school_name", type: "text", required: true, default: "" }, { name: "tagline", type: "text", required: true, default: "" }, { name: "headline", type: "text", required: true, default: "" }, { name: "primary_label", type: "text", required: true, default: "" }, { name: "primary_link", type: "url", required: true, default: "" }, { name: "secondary_label", type: "text", required: true, default: "" }, { name: "secondary_link", type: "url", required: true, default: "" }, { name: "mockup_note", type: "text", required: false, default: "" }, { name: "id", type: "plain", required: false, default: "" }, { name: "eyebrow", type: "text", required: false, default: "" }, { name: "background", type: "enum", values: ["parchment","ivory","dhb"], required: false, default: "parchment" }],
+    fields: [{ name: "photo", type: "img", required: true, default: "" }, { name: "alt", type: "text", required: true, default: "" }, { name: "caption", type: "text", required: true, default: "" }, { name: "photo_position", type: "plain", required: false, default: "50% 0%" }, { name: "announcement", type: "text", required: false, default: "" }, { name: "announcement_tag", type: "text", required: false, default: "" }, { name: "announcement_link", type: "url", required: false, default: "" }, { name: "school_name", type: "text", required: true, default: "" }, { name: "tagline", type: "text", required: true, default: "" }, { name: "headline", type: "text", required: true, default: "" }, { name: "primary_label", type: "text", required: true, default: "" }, { name: "primary_link", type: "url", required: true, default: "" }, { name: "secondary_label", type: "text", required: true, default: "" }, { name: "secondary_link", type: "url", required: true, default: "" }, { name: "mockup_note", type: "text", required: false, default: "" }, { name: "video", type: "img", required: false, default: "" }, { name: "id", type: "plain", required: false, default: "" }, { name: "eyebrow", type: "text", required: false, default: "" }, { name: "background", type: "enum", values: ["parchment","ivory","dhb"], required: false, default: "parchment" }],
   },
   "hero-page": {
     name: "hero-page",
@@ -64,7 +64,7 @@ export const BLOCK_SPECS: Record<string, BlockSpec> = {
   "partnering": {
     name: "partnering",
     description: "Template 1's results-and-testimonials band as Partnering with Parents: heading, introduction, two buttons, three static testimonial cards (never a carousel).",
-    fields: [{ name: "eyebrow", type: "text", required: false, default: "" }, { name: "heading", type: "text", required: true, default: "" }, { name: "intro", type: "md", required: true, default: "" }, { name: "button1_label", type: "text", required: true, default: "" }, { name: "button1_url", type: "url", required: true, default: "" }, { name: "button2_label", type: "text", required: true, default: "" }, { name: "button2_url", type: "url", required: true, default: "" }, { name: "background", type: "enum", values: ["parchment","ivory"], required: false, default: "parchment" }, { name: "source", type: "enum", values: ["","news","events","voices","staff","testimonials"], required: false, default: "" }, { name: "id", type: "plain", required: false, default: "" }, { name: "mockup_note", type: "text", required: false, default: "" }],
+    fields: [{ name: "eyebrow", type: "text", required: false, default: "" }, { name: "heading", type: "text", required: true, default: "" }, { name: "intro", type: "md", required: true, default: "" }, { name: "button1_label", type: "text", required: true, default: "" }, { name: "button1_url", type: "url", required: true, default: "" }, { name: "button2_label", type: "text", required: true, default: "" }, { name: "button2_url", type: "url", required: true, default: "" }, { name: "background", type: "enum", values: ["parchment","ivory"], required: false, default: "parchment" }, { name: "source", type: "plain", required: false, default: "" }, { name: "id", type: "plain", required: false, default: "" }, { name: "mockup_note", type: "text", required: false, default: "" }],
     items: { min: 1, max: 3, fields: [{ name: "quote", type: "md", required: true, default: "" }, { name: "attribution", type: "text", required: true, default: "" }] },
   },
   "closing-band": {
@@ -113,13 +113,13 @@ export const BLOCK_SPECS: Record<string, BlockSpec> = {
   "staff-grid": {
     name: "staff-grid",
     description: "Staff cards grouped by role (photograph, name, role, and \"View Biography ›\"). A card with a bio opens it in place (a native disclosure, no script); a card without one links to bio_placeholder_url when it is set (in the mockups, the biographies' entry in the notes). The introduction shows with or without a heading.",
-    fields: [{ name: "eyebrow", type: "text", required: false, default: "" }, { name: "heading", type: "text", required: false, default: "" }, { name: "intro", type: "md", required: false, default: "" }, { name: "bio_label", type: "text", required: false, default: "View Biography ›" }, { name: "bio_placeholder_url", type: "url", required: false, default: "" }, { name: "background", type: "enum", values: ["parchment","ivory"], required: false, default: "parchment" }, { name: "id", type: "plain", required: false, default: "" }, { name: "source", type: "enum", values: ["","news","events","voices","staff","testimonials"], required: false, default: "" }, { name: "mockup_note", type: "text", required: false, default: "" }],
+    fields: [{ name: "eyebrow", type: "text", required: false, default: "" }, { name: "heading", type: "text", required: false, default: "" }, { name: "intro", type: "md", required: false, default: "" }, { name: "bio_label", type: "text", required: false, default: "View Biography ›" }, { name: "bio_placeholder_url", type: "url", required: false, default: "" }, { name: "background", type: "enum", values: ["parchment","ivory"], required: false, default: "parchment" }, { name: "id", type: "plain", required: false, default: "" }, { name: "source", type: "plain", required: false, default: "" }, { name: "mockup_note", type: "text", required: false, default: "" }],
     items: { min: 1, max: 60, fields: [{ name: "group", type: "text", required: false, default: "" }, { name: "name", type: "text", required: true, default: "" }, { name: "role", type: "text", required: true, default: "" }, { name: "photo", type: "img", required: false, default: "" }, { name: "alt", type: "text", required: false, default: "" }, { name: "bio", type: "md", required: false, default: "" }, { name: "bio_url", type: "url", required: false, default: "" }] },
   },
   "card-list": {
     name: "card-list",
     description: "Entries for Events & Calendar, News & Stories and Voices of St. Mark's (meta line, title, text, optional photograph and link).",
-    fields: [{ name: "eyebrow", type: "text", required: false, default: "" }, { name: "heading", type: "text", required: true, default: "" }, { name: "intro", type: "md", required: false, default: "" }, { name: "background", type: "enum", values: ["parchment","ivory"], required: false, default: "parchment" }, { name: "id", type: "plain", required: false, default: "" }, { name: "source", type: "enum", values: ["","news","events","voices","staff","testimonials"], required: false, default: "" }, { name: "category", type: "text", required: false, default: "" }, { name: "limit", type: "int", required: false, default: "" }, { name: "mockup_note", type: "text", required: false, default: "" }],
+    fields: [{ name: "eyebrow", type: "text", required: false, default: "" }, { name: "heading", type: "text", required: true, default: "" }, { name: "intro", type: "md", required: false, default: "" }, { name: "background", type: "enum", values: ["parchment","ivory"], required: false, default: "parchment" }, { name: "id", type: "plain", required: false, default: "" }, { name: "source", type: "plain", required: false, default: "" }, { name: "category", type: "text", required: false, default: "" }, { name: "limit", type: "int", required: false, default: "" }, { name: "mockup_note", type: "text", required: false, default: "" }],
     items: { min: 1, max: 24, fields: [{ name: "meta", type: "text", required: false, default: "" }, { name: "title", type: "text", required: true, default: "" }, { name: "body", type: "md", required: true, default: "" }, { name: "photo", type: "img", required: false, default: "" }, { name: "alt", type: "text", required: false, default: "" }, { name: "caption", type: "text", required: false, default: "" }, { name: "link_label", type: "text", required: false, default: "Read more" }, { name: "url", type: "url", required: false, default: "" }] },
   },
   "fact-strip": {
@@ -223,6 +223,7 @@ export const heroHomeSchema = z.object({
     "secondary_label": z.string().min(1, "required"),
     "secondary_link": z.string().min(1, "required"),
     "mockup_note": z.string().optional(),
+    "video": z.string().optional(),
     "id": z.string().optional(),
     "eyebrow": z.string().optional(),
     "background": z.enum(["parchment", "ivory", "dhb"]).optional(),
@@ -402,7 +403,7 @@ export const partneringSchema = z.object({
     "button2_label": z.string().min(1, "required"),
     "button2_url": z.string().min(1, "required"),
     "background": z.enum(["parchment", "ivory"]).optional(),
-    "source": z.enum(["", "news", "events", "voices", "staff", "testimonials"]).optional(),
+    "source": z.string().optional(),
     "id": z.string().optional(),
     "mockup_note": z.string().optional(),
   }).loose(),
@@ -564,7 +565,7 @@ export const staffGridSchema = z.object({
     "bio_placeholder_url": z.string().optional(),
     "background": z.enum(["parchment", "ivory"]).optional(),
     "id": z.string().optional(),
-    "source": z.enum(["", "news", "events", "voices", "staff", "testimonials"]).optional(),
+    "source": z.string().optional(),
     "mockup_note": z.string().optional(),
   }).loose(),
   items: z.array(z.object({
@@ -586,7 +587,7 @@ export const cardListSchema = z.object({
     "intro": z.string().optional(),
     "background": z.enum(["parchment", "ivory"]).optional(),
     "id": z.string().optional(),
-    "source": z.enum(["", "news", "events", "voices", "staff", "testimonials"]).optional(),
+    "source": z.string().optional(),
     "category": z.string().optional(),
     "limit": z.number().int().optional(),
     "mockup_note": z.string().optional(),

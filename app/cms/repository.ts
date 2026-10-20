@@ -16,6 +16,7 @@ import type {
   PublishedSite,
   SettingsDoc,
 } from "./types";
+import type { ObjectType } from "./objects";
 
 export interface ContentRepository {
   // pages
@@ -36,6 +37,10 @@ export interface ContentRepository {
   getMedia(id: string): Promise<MediaDoc | null>;
   saveMedia(doc: MediaDoc): Promise<void>;
   deleteMedia(id: string): Promise<void>;
+  // object types (the content model as data)
+  listTypes(): Promise<ObjectType[]>;
+  saveType(type: ObjectType): Promise<void>;
+  deleteType(name: string): Promise<void>;
   // audit
   appendAudit(entry: AuditEntry): Promise<void>;
   listAudit(limit: number): Promise<AuditEntry[]>;
@@ -75,8 +80,9 @@ export async function readPublishedSite(repo: ContentRepository): Promise<Publis
   const images: PublishedSite["images"] = {};
   for (const m of media) images[m.id] = { width: m.width, height: m.height };
   const collections = {} as PublishedSite["collections"];
-  for (const name of ["news", "events", "voices", "staff", "testimonials"] as CollectionName[]) {
-    collections[name] = (await repo.listRecords(name)).filter((r) => r.active).sort((a, b) => a.order - b.order);
+  const { getTypes } = await import("./objects");
+  for (const t of (await getTypes(repo)).filter((t) => t.kind === "collection")) {
+    collections[t.name as CollectionName] = (await repo.listRecords(t.name as CollectionName)).filter((r) => r.active).sort((a, b) => a.order - b.order);
   }
   const { id: _id, updatedAt: _u, updatedBy: _b, ...site } = settings;
   return { settings: site, pages, images, collections };

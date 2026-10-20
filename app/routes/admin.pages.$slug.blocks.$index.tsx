@@ -3,6 +3,7 @@ import type { Route } from "./+types/admin.pages.$slug.blocks.$index";
 import { requireUser } from "~/cms/auth.server";
 import { BLOCK_SPECS, type Block, type BlockType } from "~/schema/blocks.generated";
 import { getRepository } from "~/cms/repository";
+import { getTypes } from "~/cms/objects";
 import { Field, readFields, readItems } from "~/cms/forms";
 import { CmsError, emptyItem, getPageDoc, updateBlock, validateBlock } from "~/cms/service";
 
@@ -12,9 +13,11 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   const index = Number(params.index);
   const block = doc.draft.blocks[index];
   if (!block) throw new Response("No such block", { status: 404 });
-  const media = (await (await getRepository()).listMedia()).map((m) => m.id).sort();
+  const repo = await getRepository();
+  const media = (await repo.listMedia()).map((m) => m.id).sort();
+  const collections = (await getTypes(repo)).filter((t) => t.kind === "collection").map((t) => t.name);
   const url = new URL(request.url);
-  return { slug: params.slug, index, block, spec: BLOCK_SPECS[block.type], media, title: doc.draft.title, message: url.searchParams.get("message") };
+  return { slug: params.slug, index, block, spec: BLOCK_SPECS[block.type], media, collections, title: doc.draft.title, message: url.searchParams.get("message") };
 }
 
 function readBlock(form: FormData, type: BlockType) {
@@ -69,7 +72,7 @@ export function meta({ loaderData }: Route.MetaArgs) {
 }
 
 export default function BlockEditor({ loaderData, actionData }: Route.ComponentProps) {
-  const { slug, index, block, spec, media, title, message } = loaderData;
+  const { slug, index, block, spec, media, collections, title, message } = loaderData;
   const fields = block.fields as Record<string, unknown>;
   const items = (block.items ?? []) as Record<string, unknown>[];
   const hasSource = !!fields.source;
@@ -97,9 +100,13 @@ export default function BlockEditor({ loaderData, actionData }: Route.ComponentP
         <input type="hidden" name="itemCount" value={items.length} />
         {spec.fields
           .filter((f) => f.name !== "mockup_note")
-          .map((f) => (
-            <Field spec={f} value={fields[f.name]} name={`f.${f.name}`} mediaIds={media} key={f.name} />
-          ))}
+          .map((f) =>
+            f.name === "source" ? (
+              <Field spec={{ ...f, type: "enum", values: ["", ...collections] }} value={fields.source} name="f.source" key={f.name} />
+            ) : (
+              <Field spec={f} value={fields[f.name]} name={`f.${f.name}`} mediaIds={media} key={f.name} />
+            ),
+          )}
         {typeof fields.mockup_note === "string" && fields.mockup_note && (
           <div className="notice">
             <strong>Mockup note (review aid, not published):</strong> {fields.mockup_note}

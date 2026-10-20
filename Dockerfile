@@ -18,5 +18,8 @@ COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
 COPY --from=build /app/build ./build
 COPY --from=build /app/public ./public
+COPY server.js ./
+COPY app/analytics.server.ts ./app/
 EXPOSE 3000
-CMD ["npm", "run", "start"]
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s CMD wget -qO- http://localhost:3000/healthz || exit 1
+CMD ["node", "server.js"]
