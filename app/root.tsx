@@ -1,16 +1,17 @@
-import { isRouteErrorResponse, Links, Meta, Outlet, useLocation, useRouteLoaderData } from "react-router";
+import { isRouteErrorResponse, Links, Meta, Outlet, Scripts, ScrollRestoration, useLocation, useMatches, useRouteLoaderData } from "react-router";
 import type { Route } from "./+types/root";
 import { getSettings } from "~/lib/site.server";
 import type { Page, SiteSettings } from "~/lib/types";
 import { Header } from "~/components/Header";
 import { Footer } from "~/components/Footer";
-import "./site.css";
+import siteCss from "./site.css?url";
+import adminCss from "./admin.css?url";
 
-export function loader() {
-  return { settings: getSettings() };
+export async function loader() {
+  return { settings: await getSettings() };
 }
 
-export const links: Route.LinksFunction = () => [{ rel: "stylesheet", href: "/fonts/fonts.css" }];
+export const links: Route.LinksFunction = () => [];
 
 function schoolJsonLd(s: SiteSettings) {
   return JSON.stringify({
@@ -42,11 +43,35 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const root = useRouteLoaderData<typeof loader>("root");
   const settings = root?.settings;
   const location = useLocation();
+  const matches = useMatches();
+  const isAdmin = matches.some((m) => m.id === "routes/admin");
   const splat = useRouteLoaderData<{ page: Page }>("routes/page");
   const home = useRouteLoaderData<{ page: Page }>("routes/home");
-  const pageData = splat ?? home;
+  const preview = useRouteLoaderData<{ page: Page }>("routes/preview.$slug");
+  const pageData = splat ?? home ?? preview;
   // Every page opens with a dark hero, so the header starts transparent over it (directive §6.2).
   const bodyClass = pageData ? `page-${pageData.page.slug} has-dark-hero` : undefined;
+  if (isAdmin) {
+    // The CMS: its own stylesheet, and the React runtime for its forms.
+    return (
+      <html lang="en">
+        <head>
+          <meta charSet="utf-8" />
+          <meta name="viewport" content="width=device-width, initial-scale=1" />
+          <meta name="robots" content="noindex, nofollow" />
+          <Meta />
+          <Links />
+          <link rel="stylesheet" href={adminCss} />
+          <link rel="icon" href="/images/crest.png" type="image/png" />
+        </head>
+        <body>
+          {children}
+          <ScrollRestoration />
+          <Scripts />
+        </body>
+      </html>
+    );
+  }
   return (
     <html lang="en">
       <head>
@@ -54,6 +79,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <Meta />
         <Links />
+        <link rel="stylesheet" href={siteCss} />
+        <link rel="stylesheet" href="/fonts/fonts.css" />
+        {preview && <link rel="stylesheet" href={adminCss} />}
         <link rel="icon" href="/images/crest.png" type="image/png" />
         <script dangerouslySetInnerHTML={{ __html: 'document.documentElement.className = "js";' }} />
         <script src="/site.js" defer></script>

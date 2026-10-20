@@ -5,7 +5,7 @@
  *   npm run check:crawl            (server at http://localhost:3000)
  */
 import { parse } from "node-html-parser";
-import site from "../data/site.json" with { type: "json" };
+import site from "../data/seed/site.json" with { type: "json" };
 
 const BASE = process.env.BASE ?? "http://localhost:3000";
 let failures = 0;

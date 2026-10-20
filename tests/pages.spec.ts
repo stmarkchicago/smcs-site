@@ -3,7 +3,7 @@
  * the three fonts come from the site's own storage, and the page reads fully with scripts off.
  */
 import { test, expect, type Page } from "@playwright/test";
-import site from "../data/site.json" with { type: "json" };
+import site from "../data/seed/site.json" with { type: "json" };
 
 const pages = site.pages as { slug: string; path: string; title: string }[];
 

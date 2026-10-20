@@ -101,8 +101,13 @@ const COMMON: Field[] = [
 ];
 
 // Fields the pages and the CMS need that the inventory's tables leave implicit (each is optional).
+const SOURCE: Field = { name: "source", type: "enum:|news|events|voices|staff|testimonials", required: false, default: "" };
 const EXTRA_FIELDS: Record<string, Field[]> = {
   "fact-strip": [{ name: "intro", type: "md", required: false, default: "" }],
+  // Blocks whose items may come from a CMS collection instead of the page (directive §13.2).
+  "card-list": [SOURCE, { name: "category", type: "text", required: false, default: "" }, { name: "limit", type: "int", required: false, default: "" }],
+  "staff-grid": [SOURCE],
+  partnering: [SOURCE],
   notice: [{ name: "body", type: "md", required: false, default: "" }],
   "feature-grid": [{ name: "cols", type: "int", required: false, default: "" }],
   cards: [{ name: "cols", type: "int", required: false, default: "" }],
@@ -136,7 +141,7 @@ function zodFor(f: Field): string {
   } else if (t === "flag") z = "z.boolean()";
   else if (t === "int") z = "z.number().int()";
   else if (t === "list") z = "z.array(z.string())";
-  else z = "z.string()";
+  else z = f.required ? 'z.string().min(1, "required")' : "z.string()";
   return f.required ? z : `${z}.optional()`;
 }
 
@@ -188,7 +193,8 @@ for (const b of blocks) {
   if (b.items) {
     out.push("  items: z.array(z.object({");
     for (const f of b.items.fields) out.push(`    ${JSON.stringify(f.name)}: ${zodFor(f)},`);
-    out.push(`  }).loose()).min(${b.items.min}).max(${b.items.max}),`);
+    const min = (EXTRA_FIELDS[b.name] ?? []).some((f) => f.name === "source") ? 0 : b.items.min;
+    out.push(`  }).loose()).min(${min}).max(${b.items.max}),`);
   } else {
     out.push("  items: z.array(z.record(z.string(), z.unknown())).max(0).optional(),");
   }

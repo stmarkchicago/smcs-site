@@ -10,7 +10,7 @@ import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { PNG } from "pngjs";
 import pixelmatch from "pixelmatch";
-import site from "../data/site.json" with { type: "json" };
+import site from "../data/seed/site.json" with { type: "json" };
 import { MOCKUPS } from "./setup/mockups";
 
 const ROOT = resolve(import.meta.dirname, "..");

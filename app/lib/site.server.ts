@@ -1,22 +1,19 @@
 /**
- * The content repository. Phase 1 reads the imported package from data/site.json;
- * the CMS phase replaces this module with the Cosmos-backed repository behind the
- * same functions, so no route or block changes.
+ * The content the routes read. Everything comes from the published site in the CMS
+ * repository (app/cms); these functions keep the shape the routes and blocks use.
  */
-import site from "../../data/site.json" with { type: "json" };
+import { getPublishedSite } from "~/cms/site.server";
+import { resolvePage } from "~/cms/resolve";
 import type { ImageSizes, Page, SiteSettings } from "./types";
 
 export type { Page, SiteSettings } from "./types";
 
-const pages = site.pages as unknown as Page[];
-const byPath = new Map(pages.map((p) => [p.path, p]));
-
-export function getSettings(): SiteSettings {
-  return site.settings as SiteSettings;
+export async function getSettings(): Promise<SiteSettings> {
+  return (await getPublishedSite()).settings;
 }
 
-export function getImages(): ImageSizes {
-  return site.images;
+export async function getImages(): Promise<ImageSizes> {
+  return (await getPublishedSite()).images;
 }
 
 export function normalizePath(pathname: string): string {
@@ -24,20 +21,23 @@ export function normalizePath(pathname: string): string {
   return pathname || "/";
 }
 
-export function getPage(pathname: string): Page | undefined {
-  return byPath.get(normalizePath(pathname));
+/** A published page with its collection-bound blocks filled in. */
+export async function getPage(pathname: string): Promise<Page | undefined> {
+  const site = await getPublishedSite();
+  const page = site.pages.find((p) => p.path === normalizePath(pathname));
+  return page ? resolvePage(page, site.collections) : undefined;
 }
 
-export function listPages(): Page[] {
-  return pages;
+export async function listPages(): Promise<Page[]> {
+  return (await getPublishedSite()).pages;
 }
 
-export function getRedirect(pathname: string): string | undefined {
+export async function getRedirect(pathname: string): Promise<string | undefined> {
   const p = normalizePath(pathname);
-  return site.settings.redirects.find((r) => r.from === p)?.to;
+  return (await getSettings()).redirects.find((r) => r.from === p)?.to;
 }
 
 /** "Page - St. Mark Christian School"; the homepage carries its own full title. */
-export function pageTitle(page: Page): string {
-  return page.path === "/" ? site.settings.homeTitle : page.title + site.settings.titleSuffix;
+export function pageTitle(page: Page, settings: SiteSettings): string {
+  return page.path === "/" ? settings.homeTitle : page.title + settings.titleSuffix;
 }

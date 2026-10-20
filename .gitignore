@@ -26,3 +26,6 @@ Thumbs.db
 test-results/
 playwright-report/
 tools/out/
+
+# CMS working data (seeded from Documentation/ by npm run cms:seed)
+data/cms/

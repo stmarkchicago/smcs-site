@@ -4,13 +4,14 @@ import { getImages, getPage, getRedirect, getSettings, pageTitle } from "~/lib/s
 import { createCtx } from "~/lib/render";
 import { renderBlock } from "~/blocks";
 
-export function loader({ request }: Route.LoaderArgs) {
+export async function loader({ request }: Route.LoaderArgs) {
   const url = new URL(request.url);
-  const to = getRedirect(url.pathname);
+  const to = await getRedirect(url.pathname);
   if (to) throw redirect(to, 301);
-  const page = getPage(url.pathname);
+  const page = await getPage(url.pathname);
   if (!page) throw data({ message: "Page not found" }, { status: 404 });
-  return { page, title: pageTitle(page), settings: getSettings(), images: getImages() };
+  const settings = await getSettings();
+  return { page, title: pageTitle(page, settings), settings, images: await getImages() };
 }
 
 export function meta({ loaderData }: Route.MetaArgs) {
