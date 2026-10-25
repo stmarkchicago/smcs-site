@@ -2,7 +2,8 @@ using './main.bicep'
 
 // Fill in before deploying; secrets come from the environment, never from this file.
 param prefix = 'stmark'
-param image = 'ghcr.io/kyrillosantoon/stmark-school-website:main'
+param identityName = 'smcs-site-identity'
+param image = 'ghcr.io/stmarkchicago/smcs-site:main'
 param minReplicas = 0
 param siteUrl = 'https://new.stmarkchristian.school'
 param entraTenantId = readEnvironmentVariable('ENTRA_TENANT_ID')

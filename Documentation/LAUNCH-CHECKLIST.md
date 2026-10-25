@@ -4,8 +4,8 @@ Everything between a working build and the new site answering at www.stmarkchris
 
 ## A. Before the first deployment (IT)
 
-1. Access to the church's Azure subscription and the school's Entra tenant (pending, 16 Oct 2026).
-2. Entra app registration for the CMS: `infra/README.md` §1. Decide who edits: app roles, a group, or every tenant user; and `CMS_ADMINS`.
+1. Access to the church's Azure subscription: Contributor on `smcs-website-rg` only (granted 20 Oct 2026). The administrator's one-time setup, sent as `infra/ADMIN-REQUEST.md` (provider registration, the app's identity and its storage role, the deployment identity, the CMS sign-in registration and editors' group, the GitHub secrets). The deployment assigns no Azure roles itself (verified by a dry run, 25 Oct 2026).
+2. Entra app registration for the CMS: item 4 of the request, or `infra/README.md` §1 if IT does it. Decide who edits: the `SMCS Website Editors` group, app roles, or every tenant user; and `CMS_ADMINS`.
 3. Deploy the resources: `infra/README.md` §2. Decide `minReplicas` (0 scale-to-zero, 1 always on) with the church.
 4. GitHub: repository secrets for the deploy workflow; make the GHCR package readable by the app. First deployment: `infra/README.md` §3.
 5. Seed the content: `infra/README.md` §4. Check `https://<app>/healthz`, `/`, `/admin` (sign in with a school account).

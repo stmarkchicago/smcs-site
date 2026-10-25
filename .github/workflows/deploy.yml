@@ -4,7 +4,7 @@ name: Deploy
 # Azure Container App. Runs on every push to main and by hand.
 #
 # Repository secrets: AZURE_CLIENT_ID, AZURE_TENANT_ID, AZURE_SUBSCRIPTION_ID (a federated
-# credential for GitHub Actions with Contributor on the resource group). See infra/README.md.
+# credential for GitHub Actions with Contributor on the resource group smcs-website-rg). See infra/README.md.
 
 on:
   push:
@@ -13,7 +13,7 @@ on:
 
 env:
   IMAGE: ghcr.io/${{ github.repository }}
-  RESOURCE_GROUP: stmark-rg
+  RESOURCE_GROUP: smcs-website-rg
   APP_NAME: stmark-site
 
 permissions:
