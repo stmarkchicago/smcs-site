@@ -22,6 +22,8 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   const url = new URL(request.url);
   const liveParam = url.searchParams.get("live");
   const live = liveParam !== null && /^\d+$/.test(liveParam) && Number(liveParam) < page.blocks.length ? Number(liveParam) : null;
+  /** Shown inside an editor's frame (?frame=1): the editor carries the banner, the page does not. */
+  const framed = url.searchParams.get("frame") === "1";
   return {
     page,
     title: pageTitle(page, site.settings),
@@ -30,6 +32,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     publishedAt: doc.publishedAt,
     live,
     bare: live !== null,
+    framed,
   };
 }
 
@@ -102,7 +105,7 @@ const LIVE_SCRIPT = String.raw`(function () {
 const READY_SCRIPT = `window.addEventListener("load", function () { if (window.parent !== window) window.parent.postMessage({ type: "smcs-ready" }, location.origin); });`;
 
 export default function Preview({ loaderData }: Route.ComponentProps) {
-  const { page, settings, images, live } = loaderData;
+  const { page, settings, images, live, framed } = loaderData;
   const ctx = createCtx({ settings, images, showCaptions: settings.showProvisionalCaptions, path: page.path, page: { title: page.title, section: page.section } });
   if (live !== null) {
     // The block alone. The blocks before it are rendered first so that the CONFIRM numbering matches the page.
@@ -116,10 +119,12 @@ export default function Preview({ loaderData }: Route.ComponentProps) {
   }
   return (
     <>
-      <div className="preview-banner">
-        <span>Draft preview of {page.title}. Nothing here is live.</span>
-        <a href={`/admin/pages/${page.slug}`}>Back to the editor</a>
-      </div>
+      {!framed && (
+        <div className="preview-banner">
+          <span>Draft preview of {page.title}. Nothing here is live.</span>
+          <a href={`/admin/pages/${page.slug}`}>Back to the editor</a>
+        </div>
+      )}
       <main id="main">{page.blocks.map((block, i) => renderBlock(block, i + 1, ctx, page.blocks))}</main>
       <script dangerouslySetInnerHTML={{ __html: READY_SCRIPT }} />
     </>

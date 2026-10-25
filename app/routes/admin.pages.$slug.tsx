@@ -272,7 +272,7 @@ export default function PageEditor({ loaderData, actionData }: Route.ComponentPr
         </button>
       </Form>
         </div>
-        <PreviewFrame src={`/preview/${doc.id}`} slug={doc.id} label="the page" />
+        <PreviewFrame src={`/preview/${doc.id}?frame=1`} slug={doc.id} label="the page" />
       </div>
     </>
   );
