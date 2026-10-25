@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef } from "react";
 import { Form, redirect } from "react-router";
 import type { Route } from "./+types/admin.pages.$slug.blocks.$index";
 import { requireUser } from "~/cms/auth.server";
@@ -7,6 +7,7 @@ import { getRepository } from "~/cms/repository";
 import { getTypes } from "~/cms/objects";
 import { Field, readFields, readItems } from "~/cms/forms";
 import { CmsError, emptyItem, getPageDoc, updateBlock, validateBlock } from "~/cms/service";
+import { PreviewFrame } from "~/cms/preview-frame";
 
 /** The CMS shell widens for this route: the form sits beside the live preview. */
 export const handle = { wide: true };
@@ -73,128 +74,6 @@ export async function action({ request, params }: Route.ActionArgs) {
 
 export function meta({ loaderData }: Route.MetaArgs) {
   return [{ title: `${loaderData?.block.type ?? "Block"} - St. Mark CMS` }];
-}
-
-const DESKTOP_WIDTH = 1280;
-const PHONE_WIDTH = 390;
-
-/**
- * The live preview pane: the draft page in a frame, following the form as it is typed. Every change
- * (debounced) posts the form to /api/preview-block, which renders the block with the public renderer;
- * the frame swaps the block in and outlines the element that renders the field with focus.
- */
-function LivePreview({ slug, index, formRef }: { slug: string; index: number; formRef: React.RefObject<HTMLFormElement | null> }) {
-  const frameRef = useRef<HTMLIFrameElement>(null);
-  const viewRef = useRef<HTMLDivElement>(null);
-  const [device, setDevice] = useState<"desktop" | "phone">("desktop");
-  const [status, setStatus] = useState("Loading the draft page…");
-  const [scale, setScale] = useState(1);
-  const [height, setHeight] = useState(800);
-
-  // Fit the page width to the pane: a desktop page is scaled down, a phone page is shown at size.
-  useEffect(() => {
-    const view = viewRef.current;
-    if (!view) return;
-    const fit = () => {
-      const w = view.clientWidth;
-      const h = view.clientHeight;
-      const s = device === "desktop" ? Math.min(1, w / DESKTOP_WIDTH) : 1;
-      setScale(s);
-      setHeight(h / s);
-    };
-    fit();
-    const ro = new ResizeObserver(fit);
-    ro.observe(view);
-    return () => ro.disconnect();
-  }, [device]);
-
-  useEffect(() => {
-    const form = formRef.current;
-    const frame = frameRef.current;
-    if (!form || !frame) return;
-    const target = () => frame.contentWindow;
-    let timer: number | undefined;
-    let seq = 0;
-    const send = async () => {
-      const fd = new FormData(form);
-      fd.set("slug", slug);
-      fd.set("index", String(index));
-      const my = ++seq;
-      // The field with focus right now, so the frame outlines what it renders after the swap.
-      const active = document.activeElement as HTMLInputElement | null;
-      const focus = active && form.contains(active) && "value" in active && active.name ? active.value : "";
-      setStatus("Updating…");
-      try {
-        const res = await fetch("/api/preview-block", { method: "POST", body: fd });
-        const data = (await res.json()) as { html?: string; issues?: string[]; error?: string };
-        if (my !== seq) return;
-        if (data.html) {
-          target()?.postMessage({ type: "smcs-block", html: data.html, focus }, location.origin);
-          setStatus(data.issues?.length ? `Shown with ${data.issues.length} issue${data.issues.length === 1 ? "" : "s"}: ${data.issues[0]}` : "Preview matches the form");
-        } else setStatus(data.error ?? "The preview could not be updated");
-      } catch {
-        if (my === seq) setStatus("The preview could not be updated");
-      }
-    };
-    const onInput = () => {
-      window.clearTimeout(timer);
-      timer = window.setTimeout(send, 350);
-    };
-    const onFocus = (e: Event) => {
-      const t = e.target as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
-      if (!t || !("value" in t) || !t.name || t.tagName === "BUTTON") return;
-      target()?.postMessage({ type: "smcs-focus", value: t.value }, location.origin);
-    };
-    const onBlur = () => target()?.postMessage({ type: "smcs-blur" }, location.origin);
-    const onMessage = (e: MessageEvent) => {
-      if (e.origin === location.origin && e.data?.type === "smcs-ready") {
-        setStatus("Preview matches the draft");
-        const active = document.activeElement;
-        if (active && form.contains(active)) onFocus({ target: active } as unknown as Event);
-      }
-    };
-    form.addEventListener("input", onInput);
-    form.addEventListener("change", onInput);
-    form.addEventListener("focusin", onFocus);
-    form.addEventListener("focusout", onBlur);
-    window.addEventListener("message", onMessage);
-    return () => {
-      window.clearTimeout(timer);
-      form.removeEventListener("input", onInput);
-      form.removeEventListener("change", onInput);
-      form.removeEventListener("focusin", onFocus);
-      form.removeEventListener("focusout", onBlur);
-      window.removeEventListener("message", onMessage);
-    };
-  }, [slug, index, formRef]);
-
-  const width = device === "desktop" ? DESKTOP_WIDTH : PHONE_WIDTH;
-  return (
-    <aside className="live-pane" aria-label="Live preview">
-      <div className="live-pane-head">
-        <strong>Live preview</strong>
-        <span className="status" data-live-status="">
-          {status}
-        </span>
-        <span className="actions">
-          <button type="button" className={device === "desktop" ? "small primary" : "small"} onClick={() => setDevice("desktop")}>
-            Desktop
-          </button>
-          <button type="button" className={device === "phone" ? "small primary" : "small"} onClick={() => setDevice("phone")}>
-            Phone
-          </button>
-        </span>
-      </div>
-      <div className={device === "phone" ? "live-view phone" : "live-view"} ref={viewRef}>
-        <iframe
-          ref={frameRef}
-          title="Live preview of the draft page"
-          src={`/preview/${slug}?live=${index}`}
-          style={{ width, height, transform: `scale(${scale})` }}
-        />
-      </div>
-    </aside>
-  );
 }
 
 export default function BlockEditor({ loaderData, actionData }: Route.ComponentProps) {
@@ -289,7 +168,7 @@ export default function BlockEditor({ loaderData, actionData }: Route.ComponentP
             </a>
           </div>
         </Form>
-        <LivePreview slug={slug} index={index} formRef={formRef} />
+        <PreviewFrame src={`/preview/${slug}?live=${index}`} slug={slug} index={index} formRef={formRef} label="the block" />
       </div>
     </>
   );

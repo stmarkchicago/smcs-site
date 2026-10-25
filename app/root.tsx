@@ -7,6 +7,7 @@ import { Footer } from "~/components/Footer";
 import siteCss from "./site.css?url";
 import vendorCss from "./themes/vendor.css?url";
 import adminCss from "./admin.css?url";
+import previewCss from "./preview.css?url";
 
 export async function loader() {
   return { settings: await getSettings() };
@@ -48,7 +49,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const isAdmin = matches.some((m) => m.id === "routes/admin");
   const splat = useRouteLoaderData<{ page: Page }>("routes/page");
   const home = useRouteLoaderData<{ page: Page }>("routes/home");
-  const preview = useRouteLoaderData<{ page: Page }>("routes/preview.$slug");
+  const preview = useRouteLoaderData<{ page: Page; bare?: boolean }>("routes/preview.$slug");
+  // The live frame behind the block editor: the block alone, no header, footer or rules.
+  const bare = !!preview?.bare;
   const pageData = splat ?? home ?? preview;
   // Every page opens with a dark hero, so the header starts transparent over it (directive §6.2).
   const bodyClass = pageData ? `page-${pageData.page.slug} has-dark-hero` : undefined;
@@ -96,7 +99,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <link rel="stylesheet" href={themeCss} />
         <link rel="stylesheet" href={fontsCss} />
         {tokenCss && <style data-theme={themeName} dangerouslySetInnerHTML={{ __html: tokenCss }} />}
-        {preview && <link rel="stylesheet" href={adminCss} />}
+        {preview && <link rel="stylesheet" href={previewCss} />}
         <link rel="icon" href="/images/crest.png" type="image/png" />
         <script dangerouslySetInnerHTML={{ __html: 'document.documentElement.className = "js";' }} />
         <script src="/site.js" defer></script>
@@ -105,15 +108,17 @@ export function Layout({ children }: { children: React.ReactNode }) {
         {themeName === "vendor" && <script src="/vendor.js" defer></script>}
         {settings && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: schoolJsonLd(settings) }} />}
       </head>
-      <body className={bodyClass}>
-        <a className="skip-link" href="#main">
-          Skip to content
-        </a>
-        <div className="rule-page" id="top"></div>
-        {settings && <Header settings={settings} path={location.pathname} />}
+      <body className={bare ? `${bodyClass ?? ""} live-frame`.trim() : bodyClass}>
+        {!bare && (
+          <a className="skip-link" href="#main">
+            Skip to content
+          </a>
+        )}
+        {!bare && <div className="rule-page" id="top"></div>}
+        {!bare && settings && <Header settings={settings} path={location.pathname} />}
         {children}
-        {settings && <Footer settings={settings} notice={pageData?.page.scriptureNotice} />}
-        <div className="rule-page"></div>
+        {!bare && settings && <Footer settings={settings} notice={pageData?.page.scriptureNotice} />}
+        {!bare && <div className="rule-page"></div>}
       </body>
     </html>
   );

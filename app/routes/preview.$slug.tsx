@@ -7,7 +7,11 @@ import { createCtx } from "~/lib/render";
 import { renderBlock } from "~/blocks";
 import { pageTitle } from "~/lib/site.server";
 
-/** The draft of a page, rendered exactly as the public page would be, for signed-in editors. */
+/**
+ * The draft of a page, rendered exactly as the public page would be, for signed-in editors.
+ * With ?live=<n> it is the live frame behind the block editor: that block alone, without the header
+ * and footer (the document leaves them out when `bare` is set), following the editor's form.
+ */
 export async function loader({ request, params }: Route.LoaderArgs) {
   await requireUser(request);
   const doc = await getPageDoc(params.slug);
@@ -16,15 +20,16 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   if (!site) throw new Response("No site", { status: 500 });
   const page = resolvePage(doc.draft, site.collections);
   const url = new URL(request.url);
-  const live = url.searchParams.get("live");
+  const liveParam = url.searchParams.get("live");
+  const live = liveParam !== null && /^\d+$/.test(liveParam) && Number(liveParam) < page.blocks.length ? Number(liveParam) : null;
   return {
     page,
     title: pageTitle(page, site.settings),
     settings: site.settings,
     images: site.images,
     publishedAt: doc.publishedAt,
-    /** The block the editor is working on: the frame follows its changes (see the block editor). */
-    live: live !== null && /^\d+$/.test(live) ? Number(live) : null,
+    live,
+    bare: live !== null,
   };
 }
 
@@ -37,14 +42,14 @@ export function headers() {
 }
 
 /**
- * The live-preview script (plain JavaScript; the public pages carry no React runtime). The editor posts
+ * The live-frame script (plain JavaScript; the public pages carry no React runtime). The editor posts
  * the block's fresh HTML and the field being edited; the script swaps the block in, keeps the reveal
  * state, re-runs the design system's script when the block needs it (the stepper), and outlines the
  * element that renders the focused field, found by its text, image or link.
  */
 const LIVE_SCRIPT = String.raw`(function () {
-  var idx = __LIVE__, main = document.getElementById("main"), hit = null;
-  var block = function () { return main.children[idx]; };
+  var main = document.getElementById("main"), hit = null;
+  var block = function () { return main.children[0]; };
   var clear = function () { if (hit) { hit.classList.remove("live-hit"); hit = null; } };
   var plain = function (v) {
     var line = String(v).split("\n").map(function (l) { return l.trim(); }).filter(function (l) { return l && l.charAt(0) !== "#"; })[0] || "";
@@ -88,24 +93,35 @@ const LIVE_SCRIPT = String.raw`(function () {
     else if (m.type === "smcs-focus") highlight(m.value);
     else if (m.type === "smcs-blur") clear();
   });
-  document.body.classList.add("live-frame");
   window.addEventListener("load", function () {
-    var b = block(); if (b) setTimeout(function () { b.scrollIntoView({ block: "start" }); }, 60);
     if (window.parent !== window) window.parent.postMessage({ type: "smcs-ready" }, location.origin);
   });
 })();`;
 
+/** The whole-page frame (the page editor) reports itself ready too. */
+const READY_SCRIPT = `window.addEventListener("load", function () { if (window.parent !== window) window.parent.postMessage({ type: "smcs-ready" }, location.origin); });`;
+
 export default function Preview({ loaderData }: Route.ComponentProps) {
   const { page, settings, images, live } = loaderData;
   const ctx = createCtx({ settings, images, showCaptions: settings.showProvisionalCaptions, path: page.path, page: { title: page.title, section: page.section } });
+  if (live !== null) {
+    // The block alone. The blocks before it are rendered first so that the CONFIRM numbering matches the page.
+    for (let i = 0; i < live; i++) renderBlock(page.blocks[i], i + 1, ctx, page.blocks);
+    return (
+      <>
+        <main id="main">{renderBlock(page.blocks[live], live + 1, ctx, page.blocks)}</main>
+        <script dangerouslySetInnerHTML={{ __html: LIVE_SCRIPT }} />
+      </>
+    );
+  }
   return (
     <>
-      <div className={live === null ? "preview-banner" : "preview-banner live"}>
-        <span>{live === null ? `Draft preview of ${page.title}. Nothing here is live.` : `Live preview of block ${live + 1} on ${page.title}. Nothing here is saved or live.`}</span>
+      <div className="preview-banner">
+        <span>Draft preview of {page.title}. Nothing here is live.</span>
         <a href={`/admin/pages/${page.slug}`}>Back to the editor</a>
       </div>
       <main id="main">{page.blocks.map((block, i) => renderBlock(block, i + 1, ctx, page.blocks))}</main>
-      {live !== null && <script dangerouslySetInnerHTML={{ __html: LIVE_SCRIPT.replace("__LIVE__", String(live)) }} />}
+      <script dangerouslySetInnerHTML={{ __html: READY_SCRIPT }} />
     </>
   );
 }

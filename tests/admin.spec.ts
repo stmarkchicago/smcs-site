@@ -237,6 +237,10 @@ test("the block editor shows a live preview that follows the form and outlines t
   const frame = page.frameLocator('iframe[title="Live preview of the draft page"]');
   await expect(frame.locator("main > *").first()).toBeVisible();
   await expect(page.locator("[data-live-status]")).toHaveText(/Preview matches the draft/);
+  // the block alone: no header, no footer, and the site's own button styling (not the CMS's)
+  await expect(frame.locator(".site-header")).toHaveCount(0);
+  await expect(frame.locator(".site-footer")).toHaveCount(0);
+  await expect(frame.locator("main > *")).toHaveCount(1);
   // typing changes the frame without saving
   const sub = page.locator("#f-subheadline");
   await sub.fill("A live sub-headline, unsaved");
@@ -250,4 +254,11 @@ test("the block editor shows a live preview that follows the form and outlines t
   // the phone view narrows the frame
   await page.getByRole("button", { name: "Phone" }).click();
   await expect(page.locator('iframe[title="Live preview of the draft page"]')).toHaveAttribute("style", /width: 390px/);
+  // the page editor shows the whole draft page, header and footer included, with the site's buttons
+  await page.goto("/admin/pages/statement-of-faith");
+  const whole = page.frameLocator('iframe[title="Live preview of the draft page"]');
+  await expect(whole.locator(".site-header")).toHaveCount(1);
+  await expect(whole.locator("main > *").nth(1)).toBeVisible();
+  const inquire = whole.locator(".site-header .btn-inquire").first();
+  await expect(inquire).toHaveCSS("border-radius", /999px|9999px|50%/);
 });

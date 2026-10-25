@@ -1,0 +1,5 @@
+/* The draft preview: the banner over the public page, and the live frame's outline. Nothing else of the
+   CMS's stylesheet reaches the page, so the site's own buttons and type are what the editor sees. */
+.preview-banner { position: sticky; top: 0; z-index: 1000; background: #7a1f2b; color: #fff; font: 600 14px system-ui, sans-serif; padding: .5rem 1rem; display: flex; justify-content: space-between; gap: 1rem; }
+.preview-banner a { color: #fff; }
+.live-hit { outline: 3px solid #c29b45 !important; outline-offset: 4px; box-shadow: 0 0 0 7px rgba(194, 155, 69, .22); border-radius: 2px; }

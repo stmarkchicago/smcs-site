@@ -4,6 +4,10 @@ import { requireUser } from "~/cms/auth.server";
 import { BLOCK_SPECS, BLOCK_TYPES, type BlockType } from "~/schema/blocks.generated";
 import { findConfirms } from "~/cms/confirms";
 import { CmsError, deleteBlock, discardDraft, getPageDoc, insertBlock, moveBlock, publishPage, savePageDraft, unpublishPage } from "~/cms/service";
+import { PreviewFrame } from "~/cms/preview-frame";
+
+/** The CMS shell widens for this route: the controls sit beside a preview of the whole draft page. */
+export const handle = { wide: true };
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const user = await requireUser(request);
@@ -130,6 +134,8 @@ export default function PageEditor({ loaderData, actionData }: Route.ComponentPr
         </div>
       )}
 
+      <div className="editor-split">
+        <div className="editor-form">
       <div className="actions">
         <Form method="post">
           <button name="intent" value="publish" className="primary" disabled={confirms.length > 0 && user.role !== "admin"}>
@@ -265,6 +271,9 @@ export default function PageEditor({ loaderData, actionData }: Route.ComponentPr
           Save page details
         </button>
       </Form>
+        </div>
+        <PreviewFrame src={`/preview/${doc.id}`} slug={doc.id} label="the page" />
+      </div>
     </>
   );
 }
