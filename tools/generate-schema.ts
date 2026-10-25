@@ -107,6 +107,7 @@ const EXTRA_FIELDS: Record<string, Field[]> = {
   // The homepage hero may carry a looping clip (MP4 or WebM) over its photograph, which stays as the
   // poster and the fallback (template 1; asked for on 18 October 2026). Not in the school's inventory.
   "hero-home": [{ name: "video", type: "img", required: false, default: "" }],
+  "programs-stepper": [{ name: "hint", type: "text", required: false, default: "" }],
   // Blocks whose items may come from a CMS collection instead of the page (directive §13.2).
   "card-list": [SOURCE, { name: "category", type: "text", required: false, default: "" }, { name: "limit", type: "int", required: false, default: "" }],
   "staff-grid": [SOURCE],

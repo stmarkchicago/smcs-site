@@ -338,3 +338,23 @@ main > .b-cross-divider.cross-crimson + section { padding-top: 1.75rem; }
 /* ---------- AA (directive §2.1): no gold text on a light ground, no light text on gold ---------- */
 .tile .tag { background: var(--lapis); color: var(--white); }
 .tile h3 .arr, .tile:hover h3 .arr { color: var(--sky-ink); }
+
+/* ---------- template 1 polish (25 Oct 2026): the journey head, the scroll hint, the entering panel ---------- */
+.b-programs-stepper.is-pinned .section-head { display: flex; justify-content: space-between; align-items: end; gap: 2rem; flex-wrap: wrap; text-align: left; margin-bottom: clamp(1.25rem, 3.5vh, 2.5rem); }
+.b-programs-stepper.is-pinned .section-head .h2 { font-size: clamp(1.8rem, 2.8vw, 2.5rem); max-width: 24ch; margin: 0; }
+.b-programs-stepper.is-pinned .section-head .intro { display: block; max-width: 30rem; margin: 0; color: rgba(255, 255, 255, .78); }
+.b-programs-stepper.is-pinned .section-head .intro p { margin: 0; }
+.b-programs-stepper.is-pinned .journey-hint { display: flex; align-items: center; gap: .6rem; margin: 1.25rem 0 0; font: 400 var(--fs-sm)/1.3 var(--font-ui); color: rgba(255, 255, 255, .6); }
+.journey-hint i { display: block; width: 90px; height: 2px; background: rgba(255, 255, 255, .18); position: relative; overflow: hidden; }
+.journey-hint i::after { content: ""; position: absolute; inset: 0; background: var(--gilt); transform-origin: 0 50%; transform: scaleX(var(--fill, 0)); }
+.b-programs-stepper.is-pinned .stage-panel.is-entering { animation: panelIn .55s cubic-bezier(.2, .7, .2, 1); }
+@keyframes panelIn { from { opacity: 0; translate: 0 18px; } to { opacity: 1; translate: 0 0; } }
+
+/* the polish layer (public/vendor.js): the scroll-progress bar and the photographs' "develop" on reveal */
+.scroll-progress { position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 1000; transform-origin: 0 50%; transform: scaleX(0); background: var(--gilt); pointer-events: none; }
+.reveal-ready [data-reveal] img.reveal-media { scale: 1.08; transition: scale 1.6s cubic-bezier(.2, .7, .2, 1); }
+.reveal-ready [data-reveal].is-in img.reveal-media { scale: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .scroll-progress { display: none; }
+  .b-programs-stepper.is-pinned .stage-panel.is-entering { animation: none; }
+}

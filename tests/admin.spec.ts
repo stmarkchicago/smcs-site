@@ -229,3 +229,25 @@ test("the homepage hero takes a video from the library, over its photograph", as
   await page.getByRole("button", { name: /Delete/ }).click();
   await expect(page).toHaveURL(/\/admin\/media\?message=Deleted/);
 });
+
+test("the block editor shows a live preview that follows the form and outlines the field being edited", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/admin/pages/statement-of-faith/blocks/0");
+  await expect(page.locator("h1")).toHaveText("Block 1: hero-page");
+  const frame = page.frameLocator('iframe[title="Live preview of the draft page"]');
+  await expect(frame.locator("main > *").first()).toBeVisible();
+  await expect(page.locator("[data-live-status]")).toHaveText(/Preview matches the draft/);
+  // typing changes the frame without saving
+  const sub = page.locator("#f-subheadline");
+  await sub.fill("A live sub-headline, unsaved");
+  await expect(frame.locator("main > *").first()).toContainText("A live sub-headline, unsaved");
+  await expect(page.locator("[data-live-status]")).toHaveText(/Preview matches the form/);
+  // the element that renders the focused field is outlined
+  await expect(frame.locator(".live-hit")).toContainText("A live sub-headline, unsaved");
+  // nothing was saved: the editor reloaded shows the stored value
+  await page.reload();
+  await expect(page.locator("#f-subheadline")).not.toHaveValue("A live sub-headline, unsaved");
+  // the phone view narrows the frame
+  await page.getByRole("button", { name: "Phone" }).click();
+  await expect(page.locator('iframe[title="Live preview of the draft page"]')).toHaveAttribute("style", /width: 390px/);
+});

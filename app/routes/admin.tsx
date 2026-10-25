@@ -1,4 +1,4 @@
-import { Form, NavLink, Outlet } from "react-router";
+import { Form, NavLink, Outlet, useMatches } from "react-router";
 import type { Route } from "./+types/admin";
 import { requireUser } from "~/cms/auth.server";
 import { getRepository } from "~/cms/repository";
@@ -14,6 +14,7 @@ export async function loader({ request }: Route.LoaderArgs) {
 
 export default function Admin({ loaderData }: Route.ComponentProps) {
   const { user, types } = loaderData;
+  const wide = useMatches().some((m) => (m.handle as { wide?: boolean } | undefined)?.wide);
   if (!user) return <Outlet />;
   const item = (to: string, label: string) => (
     <NavLink to={to} className="item" end={to === "/admin"}>
@@ -47,7 +48,7 @@ export default function Admin({ loaderData }: Route.ComponentProps) {
           </Form>
         </div>
       </nav>
-      <main className="admin-main">
+      <main className={wide ? "admin-main wide" : "admin-main"}>
         <Outlet />
       </main>
     </div>

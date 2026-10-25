@@ -928,3 +928,6 @@ main > .b-cross-divider.cross-gold + .bg-dhb { border-top: var(--rule-frame) sol
 main > :is(.b-programs-stepper, .b-faith-band, .bg-dhb) { box-shadow: inset 0 1px 0 var(--gold), inset 0 -1px 0 var(--gold); }
 main > .b-cross-divider.bg-dhb { box-shadow: inset 0 1px 0 var(--gold); }
 main > .b-cross-divider.bg-dhb + .bg-dhb { box-shadow: inset 0 -1px 0 var(--gold); }
+
+/* Markup the vendor theme alone shows (template 1's scroll hint); hidden here, the classical design. */
+.journey-hint { display: none; }

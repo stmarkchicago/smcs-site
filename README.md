@@ -1,6 +1,6 @@
 # St. Mark Christian School — Website
 
-Rebuild of the St. Mark Christian School website and its block CMS. Every page is rendered on the server from the school's content files (Website Design Directive V6, 30 September 2026), assembled only from the blocks of the school's block inventory, in the directive's own palette and type (the `classical` theme, the default). The look of the vendor's template 1 is kept as the `vendor` theme, one setting away, for the school to approve or decline.
+Rebuild of the St. Mark Christian School website and its block CMS. Every page is rendered on the server from the school's content files (Website Design Directive V6, 30 September 2026), assembled only from the blocks of the school's block inventory, in the look of the vendor's template 1 (the `vendor` theme, the default since the owner's decision of 25 October 2026). The directive's own palette and type remain as the `classical` theme, one setting away; the directive's Parts 2 and 3 are set aside while the vendor look is the default.
 
 ## Run it
 
@@ -25,7 +25,7 @@ npm run start             # http://localhost:3000 · the CMS at /admin (server.j
 | `npx playwright test tests/launch.spec.ts` | The production server: health, compression, caching, every Squarespace address redirecting, no cookie on public pages, the two analytics events and nothing else |
 | `npx playwright test tests/admin.spec.ts` | The CMS: sign-in, editing a block, draft preview, the CONFIRM publish gate, publishing, collections, settings, the image library |
 | `npx playwright test tests/pages.spec.ts tests/behaviour.spec.ts` | Every page loads with no console errors or missing assets; fonts come from the site; the header, menus, phone drawer, stepper and reduced-motion behaviour; pages read fully without JavaScript |
-| `npx playwright test tests/visual.spec.ts` | Every page at 1440, 1280, 980 and 640 px compared pixel by pixel with its mockup, into `tools/out/screenshots/`; with `VISUAL_MODE=vendor` the vendor theme is photographed instead and checked for sideways scroll |
+| `npx playwright test tests/visual.spec.ts` | Every page at 1440, 1280, 980 and 640 px: with the vendor theme (the default) photographed into `tools/out/screenshots/` and checked for sideways scroll; `VISUAL_MODE=mockup` switches the test CMS to the classical theme and compares every page pixel by pixel with its mockup |
 
 The check and Playwright commands expect the production server on port 3000 (`npm run build && bash tools/serve.sh`).
 
@@ -50,8 +50,8 @@ tools/seed/redirects-squarespace.json   every old Squarespace address → its ne
 server.js                 the production server (Express) · app/analytics.server.ts  page views + two events, server-side
 infra/                    Bicep for Container Apps, Cosmos DB, Storage, Application Insights, with the deployment steps
 .github/workflows/        ci.yml (every check on every push) · deploy.yml (image → GHCR → Container Apps) · seed.yml
-app/site.css              the design system, as the mockups ship it (the classical theme, the default) · public/site.js  its script
-app/themes/vendor.css     the vendor theme (template 1's look: navy and gold, Spectral and Hanken Grotesk), an option
+app/site.css              the design system, as the mockups ship it (the classical theme) · public/site.js  its script
+app/themes/vendor.css     the vendor theme (template 1's look: navy and gold, Spectral and Hanken Grotesk), the default · public/vendor.js  its polish (scroll progress, photograph reveal)
 app/cms/objects.ts        the content model as data: object types (the site settings, the collections) with editable fields
 public/hero-video.js      plays the homepage hero's optional clip (MP4/WebM from the library) where motion is allowed; the photo is its poster
 public/fonts/             Cormorant Garamond, EB Garamond, Source Sans 3, self-hosted (SIL OFL)
@@ -60,7 +60,7 @@ tests/                    Playwright suites and unit tests
 
 When sources disagree: Directive V6 → Addendum 1 → Punch List → content files → mockups.
 
-Project findings and decisions: `Documentation/PROJECT-FUNDAMENTALS.md`. Review guides: `Documentation/REVIEW-GUIDE-phase-1.md`, `-phase-2.md`, `-phase-3.md`, `-revision-1.md` (the vendor look, the object-driven CMS, the hero video, and revision 3: the directive's palette and type restored as the default). Launch: `Documentation/LAUNCH-CHECKLIST.md`, `Documentation/PRIVACY-ANSWERS-draft.md`, `infra/README.md`.
+Project findings and decisions: `Documentation/PROJECT-FUNDAMENTALS.md`. Review guides: `Documentation/REVIEW-GUIDE-phase-1.md`, `-phase-2.md`, `-phase-3.md`, `-revision-1.md` (the vendor look, the object-driven CMS, the hero video, revision 3: the contrast checker, and revision 4: the template-1 polish and the CMS's live preview). Launch: `Documentation/LAUNCH-CHECKLIST.md`, `Documentation/PRIVACY-ANSWERS-draft.md`, `infra/README.md`.
 
 ## Status
 

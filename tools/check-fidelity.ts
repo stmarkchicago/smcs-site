@@ -48,6 +48,8 @@ function serialize(node: Node, depth: number, out: string[], mode: "mockup" | "s
   const cls = (node.getAttribute("class") ?? "").split(/\s+/).filter(Boolean);
   // Review aids the published page leaves out (punch list §4).
   if (cls.includes("mockup-notes") || cls.includes("prov") || cls.includes("prov-static") || cls.includes("tile-prov")) return;
+  // Markup only the vendor theme shows (hidden by the base stylesheet); the mockups are the classical design.
+  if (cls.includes("vendor-only")) return;
   const attrs: Record<string, string> = {};
   for (const [key, v] of Object.entries(node.attributes)) {
     const k = key.toLowerCase();

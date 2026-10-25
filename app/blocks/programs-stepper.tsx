@@ -39,6 +39,10 @@ export function ProgramsStepper({ block, n, ctx }: BlockProps<"programs-stepper"
                 </li>
               ))}
             </ol>
+            <p className="journey-hint vendor-only" aria-hidden="true">
+              <i></i>
+              {f.hint || "Scroll to move through each stage"}
+            </p>
             <div className="stage-panels">
               {block.items.map((it, i) => (
                 <article

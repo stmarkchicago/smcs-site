@@ -90,11 +90,12 @@ test("on a wide screen the stepper pins and the page scroll moves through the st
   await expect(stepper.locator("#stage-4")).toHaveClass(/is-active/);
 });
 
-test("reduced motion: no reveal animation and the stepper is switched", async ({ page }) => {
+test("reduced motion: no reveal animation; the stepper still pins and follows the scroll (template 1)", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   await expect(page.locator("html")).not.toHaveClass(/reveal-ready/);
-  await expect(page.locator("[data-stepper]")).toHaveClass(/is-switch/);
+  await expect(page.locator("[data-stepper]")).toHaveClass(/is-pinned/);
+  await expect(page.locator(".scroll-progress")).toHaveCount(0);
 });
 
 test("the copyright year follows the calendar", async ({ page }) => {

@@ -65,10 +65,11 @@
 
   /* 5. Programs stepper: one stage at a time on every screen; the five panels are never stacked (Fr. Theo, 4 October 2026).
         Each tile is a link to its program page. With the script the block is in one of two states.
-        Pinned (motion allowed, wider than 640px): the frame stays in view while the page scroll moves through the stages.
+        Pinned (motion allowed, wider than 640px; the vendor theme pins under reduced motion too, as template 1 does,
+        and only the animations stop): the frame stays in view while the page scroll moves through the stages.
         The script tries the full tiles, then the compact thumbnails, then the thumbnails with a tighter panel, measures
         whether every stage fits the frame, and keeps the first form that fits.
-        Switched (phones, reduced motion, or a screen too short for the tightest pinned form): only the selected stage's
+        Switched (phones, reduced motion on the classical theme, or a screen too short for the tightest pinned form): only the selected stage's
         panel is in the page and the tiles are the switch; on phones they are one strip that scrolls sideways.
         In both states a tile selects its stage and the selected tile opens its page. Without the script the panels
         sit side by side in a strip (CSS). */
@@ -76,9 +77,10 @@
   if (st) {
     var track = st.querySelector(".stepper-track");
     var rail = st.querySelector(".stepper-rail"), box = st.querySelector(".stage-panels");
-    var dots = $$(".stage-btn", st), panels = $$(".stage-panel", st);
+    var dots = $$(".stage-btn", st), panels = $$(".stage-panel", st), hint = st.querySelector(".journey-hint");
     var n = panels.length, current = -1, pinned = false;
     var phone = w.matchMedia("(max-width: 640px)"), wide = w.matchMedia("(min-width: 1000px)");
+    var pinAlways = html.getAttribute("data-theme") === "vendor";   /* template 1 pins regardless of the motion setting */
     var FORMS = ["", "is-compact", "is-compact is-tight"];   /* full tiles, thumbnails, thumbnails with a tighter panel */
     var form = function (f) {
       st.classList.remove("is-compact", "is-tight");
@@ -92,7 +94,10 @@
         if (k === i) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current");
         b.classList.toggle("is-done", k < i);
       });
-      panels.forEach(function (p, k) { p.classList.toggle("is-active", k === i); });
+      panels.forEach(function (p, k) {
+        p.classList.toggle("is-active", k === i);
+        if (k === i && pinned && !reduce) { p.classList.remove("is-entering"); void p.offsetWidth; p.classList.add("is-entering"); }
+      });
       if (!pinned) fill(n > 1 ? i / (n - 1) : 1);
     };
     var update = function () {                  /* pinned: the scroll position chooses the stage */
@@ -101,6 +106,7 @@
       var p = Math.min(1, Math.max(0, -track.getBoundingClientRect().top / len));
       select(Math.min(n - 1, Math.floor(p * n)));
       fill((p * n - 0.5) / (n - 1));
+      if (hint) hint.style.setProperty("--fill", p.toFixed(3));
     };
     var fits = function () {                    /* every stage must fit the room under the tiles in the pinned frame */
       var room = box.getBoundingClientRect().height + 1;
@@ -111,7 +117,7 @@
       st.classList.remove("is-pinned", "is-switch");
       form("");
       pinned = false;
-      if (!phone.matches && !reduce) {
+      if (!phone.matches && (!reduce || pinAlways)) {
         st.classList.add("is-pinned");
         var forms = wide.matches ? FORMS : FORMS.slice(1);   /* below 1000px the tiles are thumbnails already */
         for (var k = 0; k < forms.length && !pinned; k++) { form(forms[k]); pinned = fits(); }

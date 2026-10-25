@@ -6,6 +6,7 @@ export default [
   route("images/*", "routes/images.ts"),
   route("videos/*", "routes/videos.ts"),
   route("api/event", "routes/api.event.ts"),
+  route("api/preview-block", "routes/api.preview-block.tsx"),
   // The CMS (editors sign in with Entra ID) and the draft preview.
   route("admin", "routes/admin.tsx", [
     index("routes/admin._index.tsx"),

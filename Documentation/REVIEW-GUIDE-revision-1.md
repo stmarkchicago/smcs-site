@@ -66,7 +66,24 @@ Branch `revision-3/directive-compliance`, stacked on revision 2. An audit of the
 
 Open with the school (`Documentation/LAUNCH-CHECKLIST.md`): the FACTS addresses keep the `districtCode` and `memberId` parameters the content files carry (the punch list's "no query string" is read as the session query); the two analytics events are "inquiry form opened" and "visit requested", since the FACTS form on another origin cannot report a submission; the hero video is beyond §6.3 and stays off until the school asks for it.
 
-## 6. Not done
+## 6. Revision 4: the template-1 polish, and a live preview in the editor
+
+Branch `revision-4/template-polish-and-live-preview`, from `main` after the three phases merged. Two asks of 25 October 2026: the site is to look as close to the vendor's template 1 as possible (sitebrewers.com/stmark), and an editor should see what each field changes while typing it.
+
+**The vendor look is the default again.** The owner's call, over the directive's Parts 2 and 3 (noted in `LAUNCH-CHECKLIST.md`). `tools/seed/settings.json`, `app/root.tsx`, `app/cms/objects.ts` → `theme.name` defaults to `vendor`; `tests/visual.spec.ts` follows the seed's theme (`VISUAL_MODE=mockup` still compares the classical theme with the mockups).
+
+**The journey (programs stepper), as template 1 does it.** A side-by-side of every homepage section against the vendor's (`tools/out/sections.mjs`) showed the vendor theme already close; what differed was the journey section's behaviour on machines with animations switched off, and its head.
+- `public/site.js` → the stepper pins and follows the scroll on every screen wider than a phone; reduced motion now stops only the animations, as the vendor's script does (before, it fell back to the tap-to-switch strip, which is what you saw).
+- `app/blocks/programs-stepper.tsx` → the "Scroll to move through each stage" hint with its own fill (`vendor-only` markup, hidden by the base stylesheet and ignored by the fidelity check); the heading sits left with the optional intro on the right; the panel enters with template 1's animation.
+- `public/vendor.js` + `app/themes/vendor.css` → template 1's polish layer: the 3 px gold scroll-progress bar and photographs that settle in from a slight zoom as their section reveals. Nothing under reduced motion.
+- `tools/generate-schema.ts` → the stepper takes an optional `hint` text.
+
+**The live preview.** `app/routes/admin.pages.$slug.blocks.$index.tsx` → the block editor is two columns: the form, and a frame of the draft page scrolled to the block (Desktop scaled to fit, or Phone). Every change in the form (350 ms after the last keystroke) posts the form to `app/routes/api.preview-block.tsx`, which renders that block with the public renderer into the draft page and returns its HTML; the frame swaps the block in. Nothing is saved until Save. The field with focus is outlined in the frame (`.live-hit`): the element is found by the field's text, image or link. The stepper block re-runs the design system's script after a swap so it keeps pinning. `app/routes/preview.$slug.tsx` carries the frame-side script (plain JavaScript; the public pages still ship no React runtime).
+- `tests/admin.spec.ts` → types into a field, sees the frame follow without a save, sees the outline, switches to the phone width.
+
+Known limits: the outline finds text by its first line, so a field whose text appears twice in a block may outline the first; settings and collection records have no live frame yet (their forms are not tied to one page).
+
+## 7. Not done
 
 - Template 1's hero video, scroll-progress bar and "Plan Your Visit" header link are vendor demo content, not school content, and were not carried over; say if any of them should be.
 - The vendor's homepage section set differs from the school's approved page (six stages vs. five programs, a "Results" statement, an application-process band); the school's content files decide the sections, so the page keeps the school's.
