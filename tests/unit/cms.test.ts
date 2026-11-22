@@ -155,3 +155,15 @@ describe("videos", () => {
     expect(out.variants).toEqual([]);
   });
 });
+
+describe("Cosmos DB item ids", () => {
+  it("escapes the characters Cosmos DB refuses in an id and restores them", async () => {
+    const { plainId, storedId } = await import("~/cms/repository.cosmos");
+    for (const id of ["images/hero-home.jpg", "videos/a b/c.mp4", "what?#now", "back\slash", "tilde~2F", "our-approach", "site"]) {
+      expect(storedId(id)).not.toMatch(/[/\?#]/);
+      expect(plainId(storedId(id))).toBe(id);
+    }
+    expect(storedId("images/hero-home.jpg")).toBe("images~2Fhero-home.jpg");
+    expect(storedId("our-approach")).toBe("our-approach");
+  });
+});

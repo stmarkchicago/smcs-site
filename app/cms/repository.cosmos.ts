@@ -12,6 +12,13 @@ import type { ContentRepository } from "./repository";
 import type { AuditEntry, CollectionName, CollectionRecord, MediaDoc, PageDoc, SettingsDoc } from "./types";
 import type { ObjectType } from "./objects";
 
+/**
+ * Cosmos DB refuses '/', '\\', '?' and '#' in an item's id, and a media id is a path (images/hero.jpg).
+ * Ids are stored with those characters (and the escape character itself) written as ~XX, and restored on the way out.
+ */
+export const storedId = (id: string) => id.replace(/[~/\\?#]/g, (c) => "~" + c.charCodeAt(0).toString(16).toUpperCase().padStart(2, "0"));
+export const plainId = (id: string) => id.replace(/~([0-9A-F]{2})/g, (_, hex: string) => String.fromCharCode(parseInt(hex, 16)));
+
 export interface CosmosOptions {
   endpoint: string;
   key?: string;
@@ -49,12 +56,13 @@ export class CosmosRepository implements ContentRepository {
 
   private static strip<T>(doc: T & Record<string, unknown>): T {
     const { _rid, _self, _etag, _attachments, _ts, ...rest } = doc;
+    if (typeof rest.id === "string") (rest as Record<string, unknown>).id = plainId(rest.id);
     return rest as T;
   }
 
   private async readOne<T>(c: Container, id: string, pk: string): Promise<T | null> {
     try {
-      const { resource } = await c.item(id, pk).read<T & Record<string, unknown>>();
+      const { resource } = await c.item(storedId(id), pk).read<T & Record<string, unknown>>();
       return resource ? CosmosRepository.strip(resource) : null;
     } catch (e) {
       if ((e as { code?: number }).code === 404) return null;
@@ -71,13 +79,13 @@ export class CosmosRepository implements ContentRepository {
     return this.readAll<PageDoc>(this.pages);
   }
   getPage(slug: string) {
-    return this.readOne<PageDoc>(this.pages, slug, slug);
+    return this.readOne<PageDoc>(this.pages, slug, storedId(slug));
   }
   async savePage(doc: PageDoc) {
-    await this.pages.items.upsert(doc);
+    await this.pages.items.upsert({ ...doc, id: storedId(doc.id) });
   }
   async deletePage(slug: string) {
-    await this.pages.item(slug, slug).delete();
+    await this.pages.item(storedId(slug), storedId(slug)).delete();
   }
 
   listRecords(collection: CollectionName) {
@@ -89,10 +97,10 @@ export class CosmosRepository implements ContentRepository {
     return this.readOne<CollectionRecord>(this.records, id, collection);
   }
   async saveRecord(record: CollectionRecord) {
-    await this.records.items.upsert(record);
+    await this.records.items.upsert({ ...record, id: storedId(record.id) });
   }
   async deleteRecord(collection: CollectionName, id: string) {
-    await this.records.item(id, collection).delete();
+    await this.records.item(storedId(id), collection).delete();
   }
 
   getSettings() {
@@ -106,23 +114,23 @@ export class CosmosRepository implements ContentRepository {
     return this.readAll<MediaDoc>(this.media);
   }
   getMedia(id: string) {
-    return this.readOne<MediaDoc>(this.media, id, id);
+    return this.readOne<MediaDoc>(this.media, id, storedId(id));
   }
   async saveMedia(doc: MediaDoc) {
-    await this.media.items.upsert(doc);
+    await this.media.items.upsert({ ...doc, id: storedId(doc.id) });
   }
   async deleteMedia(id: string) {
-    await this.media.item(id, id).delete();
+    await this.media.item(storedId(id), storedId(id)).delete();
   }
 
   listTypes() {
     return this.readAll<ObjectType>(this.types);
   }
   async saveType(type: ObjectType) {
-    await this.types.items.upsert({ ...type, id: type.name });
+    await this.types.items.upsert({ ...type, id: storedId(type.name) });
   }
   async deleteType(name: string) {
-    await this.types.item(name, name).delete();
+    await this.types.item(storedId(name), storedId(name)).delete();
   }
 
   async appendAudit(entry: AuditEntry) {

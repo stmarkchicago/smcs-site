@@ -1,6 +1,8 @@
 /**
  * Seeds the CMS repository and media store from the imported package (data/seed/site.json)
  * and the package's images. Runs only when the repository is empty, or with --force.
+ * "Empty" means "holds no settings", so the settings are stored last: a seed that fails part-way
+ * leaves the repository empty in that sense, and the next run starts again.
  *
  *   npm run cms:seed            (file repository under data/cms, or Cosmos DB / Blob when configured)
  *   npm run cms:seed -- --force
@@ -39,7 +41,6 @@ async function main() {
   const by = "seed";
 
   for (const t of DEFAULT_TYPES) await repo.saveType({ ...t, updatedAt: now, updatedBy: by });
-  await repo.saveSettings({ ...(seed.settings as object), id: "site", updatedAt: now, updatedBy: by } as never);
   for (const page of seed.pages) {
     const doc: PageDoc = { id: page.slug, draft: page, published: page, draftUpdatedAt: now, draftUpdatedBy: by, publishedAt: now, publishedBy: by };
     await repo.savePage(doc);
@@ -78,6 +79,7 @@ async function main() {
       count++;
     }
   }
+  await repo.saveSettings({ ...(seed.settings as object), id: "site", updatedAt: now, updatedBy: by } as never);
   console.log(`seeded ${DEFAULT_TYPES.length} types, ${seed.pages.length} pages, ${Object.values(seed.collections).reduce((n, r) => n + r.length, 0)} records, ${count} images`);
 }
 
