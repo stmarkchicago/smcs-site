@@ -23,19 +23,19 @@ Record: tenant id (`ENTRA_TENANT_ID`), application (client) id (`ENTRA_CLIENT_ID
 `.github/workflows/deploy.yml` runs in the church's repository only (`stmarkchicago/smcs-site`), on every push to `rebuild/site-and-cms` (until the cutover) and to `main` (after it). It builds the image, publishes it to GitHub Container Registry as `ghcr.io/stmarkchicago/smcs-site:main` and `:<commit>`, updates the container app, fills an empty content repository and checks that the site answers. In any other repository the job is skipped.
 
 - Repository secrets: `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` — the `smcs-site-deploy` app registration of the request (a federated credential for each of the two branches, Contributor and Storage Blob Data Contributor on `smcs-website-rg`).
-- The first run comes before the resources exist: it publishes the image and stops there with a notice. The package is private when it is first published, so an administrator of the organisation sets it to Public (Organization → Packages → smcs-site → Package settings), or the app is given a registry secret (`az containerapp registry set`). The image holds the site's code only.
+- The first run comes before the resources exist: it publishes the image and stops there with a notice. The package is private and stays private (owner decision, 21 Nov 2026), so the app pulls it with a GitHub token: `GHCR_USERNAME` and `GHCR_TOKEN` in §3, a personal access token (classic) with `read:packages` only. The token has an expiry date; past it the app cannot start a new replica (which, scaled to zero, means the site does not wake). To renew: a new token, then `az containerapp secret set -g smcs-website-rg -n stmark-site --secrets registry-password=<token>`.
 - A workflow can be started by hand only once its file is on the repository's default branch, so before the cutover a run is started by pushing to `rebuild/site-and-cms` (or by re-running the last run in the Actions tab).
 
 ## 3. The resources
 
 ```
 az login
-export ENTRA_CLIENT_SECRET=… SESSION_SECRET=$(openssl rand -hex 32) CMS_ADMINS=head@stmarkchristian.school
+export ENTRA_CLIENT_SECRET=… SESSION_SECRET=$(openssl rand -hex 32) CMS_ADMINS=head@stmarkchristian.school GHCR_USERNAME=… GHCR_TOKEN=…
 az deployment group what-if -g smcs-website-rg -f infra/main.bicep -p infra/main.bicepparam   # a dry run: nothing is created
 az deployment group create  -g smcs-website-rg -f infra/main.bicep -p infra/main.bicepparam
 ```
 
-The identifiers the administrator created (tenant, the CMS registration, the editors' group, the deployment identity) are the defaults in `infra/main.bicepparam`; only the two secrets and the administrators' emails come from the environment.
+The identifiers the administrator created (tenant, the CMS registration, the editors' group, the deployment identity) are the defaults in `infra/main.bicepparam`; only the secrets (the CMS client secret, the session secret, the registry token with its user name) and the administrators' emails come from the environment.
 
 Creates, beside the current site's resources (which it leaves alone): Log Analytics + Application Insights (retention 90 days, IP masking on), Cosmos DB `stmark-cosmos` (serverless, local auth disabled) with its database and six containers, a Storage account with a private `media` container, a Container Apps environment and the `stmark-site` app running as the administrator's `smcs-site-identity`. The deployment gives that identity, and the deployment identity that seeds, Cosmos DB Data Contributor (a Cosmos role, within Contributor's rights). Outputs the app's address (`siteFqdn`).
 

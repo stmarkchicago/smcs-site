@@ -50,10 +50,12 @@ Resource group: `smcs-website-rg` (East US 2).
    `AZURE_SUBSCRIPTION_ID` = `5193a804-a5d8-4f49-9539-1ced2353a79f`.
    (Or make the developer an administrator of the repository, and they will add them.)
 
-6. The deployment publishes the site's container image to `ghcr.io/stmarkchicago/smcs-site`. After the first
-   publish, set that package's visibility to **Public** (Organization → Packages → smcs-site → Package settings),
-   or, if it must stay private, provide a personal access token with `read:packages` for the app to pull with.
-   The image holds only the site's code, no data and no secrets.
+6. The deployment publishes the site's container image to `ghcr.io/stmarkchicago/smcs-site`. The package stays
+   **private** (decided 21 Nov 2026; a public package cannot be made private again), so the app needs a token to
+   pull it: a personal access token (classic) with the `read:packages` scope only, from an account that can read
+   the package, and that account's user name. GitHub → Settings → Developer settings → Personal access tokens →
+   Tokens (classic) → Generate new token (classic). When the token expires the app can no longer start a new
+   replica, so its renewal date goes in the launch checklist.
 
 ## C. Later, at the first deployment (not now)
 
