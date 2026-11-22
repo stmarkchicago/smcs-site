@@ -5,13 +5,14 @@ using './main.bicep'
 param prefix = 'stmark'
 param identityName = 'smcs-site-identity'
 param deployPrincipalId = 'd731e050-3d34-4181-a771-623bf54363a8' // service principal of smcs-site-deploy
+param deployApp = bool(readEnvironmentVariable('DEPLOY_APP', 'true'))
 param image = 'ghcr.io/stmarkchicago/smcs-site:main'
 param minReplicas = 0
 param siteUrl = 'https://new.stmarkchristian.school'
 param entraTenantId = readEnvironmentVariable('ENTRA_TENANT_ID', '36db2b04-cb18-4456-8596-7a0396ebdbec')
 param entraClientId = readEnvironmentVariable('ENTRA_CLIENT_ID', 'dcd63817-e2e2-4ca8-b433-0bf63a043961') // St. Mark CMS
-param entraClientSecret = readEnvironmentVariable('ENTRA_CLIENT_SECRET')
-param sessionSecret = readEnvironmentVariable('SESSION_SECRET')
+param entraClientSecret = readEnvironmentVariable('ENTRA_CLIENT_SECRET', '') // required when the app is deployed
+param sessionSecret = readEnvironmentVariable('SESSION_SECRET', '') // required when the app is deployed
 param cmsAdmins = readEnvironmentVariable('CMS_ADMINS', '')
 param entraEditorGroup = readEnvironmentVariable('ENTRA_EDITOR_GROUP', '538c0fb4-ab00-467f-b18e-19650488c0f4') // SMCS Website Editors
 param retentionInDays = 90
