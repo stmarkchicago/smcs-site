@@ -33,6 +33,13 @@ param deployApp bool = true
 @description('Container image to run, e.g. ghcr.io/stmarkchicago/smcs-site:main')
 param image string
 
+@description('GitHub account whose token pulls the image. The package stays private (owner decision, 21 Nov 2026), so the app signs in to ghcr.io. Empty for a public package.')
+param registryUsername string = ''
+
+@secure()
+@description('That account\'s personal access token (classic) with the read:packages scope only. When it expires the app can no longer start a new replica: renew it before then (Documentation/LAUNCH-CHECKLIST.md).')
+param registryPassword string = ''
+
 @description('0 scales to zero when idle (a few seconds to wake); 1 keeps one replica always on.')
 @allowed([0, 1])
 param minReplicas int = 0
@@ -64,6 +71,8 @@ param entraEditorGroup string = ''
 @minValue(30)
 @maxValue(730)
 param retentionInDays int = 90
+
+var privateRegistry = !empty(registryUsername) && !empty(registryPassword)
 
 var names = {
   logs: '${prefix}-logs'
@@ -202,11 +211,15 @@ resource site 'Microsoft.App/containerApps@2024-03-01' = if (deployApp) {
         transport: 'http'
         allowInsecure: false
       }
-      secrets: [
-        { name: 'session-secret', value: sessionSecret }
-        { name: 'entra-client-secret', value: entraClientSecret }
-        { name: 'insights-connection-string', value: insights.properties.ConnectionString }
-      ]
+      registries: privateRegistry ? [{ server: 'ghcr.io', username: registryUsername, passwordSecretRef: 'registry-password' }] : []
+      secrets: concat(
+        [
+          { name: 'session-secret', value: sessionSecret }
+          { name: 'entra-client-secret', value: entraClientSecret }
+          { name: 'insights-connection-string', value: insights.properties.ConnectionString }
+        ],
+        privateRegistry ? [{ name: 'registry-password', value: registryPassword }] : []
+      )
     }
     template: {
       containers: [

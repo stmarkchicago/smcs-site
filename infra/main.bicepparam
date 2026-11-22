@@ -1,12 +1,14 @@
 using './main.bicep'
 
-// Secrets come from the environment, never from this file: ENTRA_CLIENT_SECRET and SESSION_SECRET.
+// Secrets come from the environment, never from this file: ENTRA_CLIENT_SECRET, SESSION_SECRET and GHCR_TOKEN.
 // The identifiers below are the ones the administrator created (16 Nov 2026); they are not secrets.
 param prefix = 'stmark'
 param identityName = 'smcs-site-identity'
 param deployPrincipalId = 'd731e050-3d34-4181-a771-623bf54363a8' // service principal of smcs-site-deploy
 param deployApp = bool(readEnvironmentVariable('DEPLOY_APP', 'true'))
 param image = 'ghcr.io/stmarkchicago/smcs-site:main'
+param registryUsername = readEnvironmentVariable('GHCR_USERNAME', '') // the GitHub account whose token pulls the private image
+param registryPassword = readEnvironmentVariable('GHCR_TOKEN', '') // its classic token, read:packages only
 param minReplicas = 0
 param siteUrl = 'https://new.stmarkchristian.school'
 param entraTenantId = readEnvironmentVariable('ENTRA_TENANT_ID', '36db2b04-cb18-4456-8596-7a0396ebdbec')
