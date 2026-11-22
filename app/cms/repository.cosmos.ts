@@ -1,7 +1,10 @@
 /**
- * Azure Cosmos DB repository (NoSQL API). Containers, created on first use:
- *   pages (/id) · records (/collection) · settings (/id) · media (/id) · audit (/id)
- * Authentication: an account key, or a managed identity when no key is configured.
+ * Azure Cosmos DB repository (NoSQL API). Containers:
+ *   pages (/id) · records (/collection) · settings (/id) · media (/id) · audit (/id) · types (/id)
+ * Authentication: an account key (the emulator, local work), or an identity when no key is configured.
+ * With a key the database and containers are created on first use. With an identity they must exist
+ * already (infra/main.bicep makes them): Cosmos DB's data roles read and write items, and refuse to
+ * create a database or a container.
  */
 import { CosmosClient, type Container, type Database } from "@azure/cosmos";
 import { DefaultAzureCredential } from "@azure/identity";
@@ -26,9 +29,11 @@ export class CosmosRepository implements ContentRepository {
   ) {}
 
   static async create(opts: CosmosOptions): Promise<CosmosRepository> {
-    const client = opts.key
-      ? new CosmosClient({ endpoint: opts.endpoint, key: opts.key })
-      : new CosmosClient({ endpoint: opts.endpoint, aadCredentials: new DefaultAzureCredential() });
+    if (!opts.key) {
+      const db = new CosmosClient({ endpoint: opts.endpoint, aadCredentials: new DefaultAzureCredential() }).database(opts.database);
+      return new CosmosRepository(db.container("pages"), db.container("records"), db.container("settings"), db.container("media"), db.container("audit"), db.container("types"));
+    }
+    const client = new CosmosClient({ endpoint: opts.endpoint, key: opts.key });
     const { database } = await client.databases.createIfNotExists({ id: opts.database });
     const container = async (db: Database, id: string, partitionKey: string) =>
       (await db.containers.createIfNotExists({ id, partitionKey: { paths: [partitionKey] } })).container;

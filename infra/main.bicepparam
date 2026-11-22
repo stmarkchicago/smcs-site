@@ -1,15 +1,17 @@
 using './main.bicep'
 
-// Fill in before deploying; secrets come from the environment, never from this file.
+// Secrets come from the environment, never from this file: ENTRA_CLIENT_SECRET and SESSION_SECRET.
+// The identifiers below are the ones the administrator created (16 Nov 2026); they are not secrets.
 param prefix = 'stmark'
 param identityName = 'smcs-site-identity'
+param deployPrincipalId = 'd731e050-3d34-4181-a771-623bf54363a8' // service principal of smcs-site-deploy
 param image = 'ghcr.io/stmarkchicago/smcs-site:main'
 param minReplicas = 0
 param siteUrl = 'https://new.stmarkchristian.school'
-param entraTenantId = readEnvironmentVariable('ENTRA_TENANT_ID')
-param entraClientId = readEnvironmentVariable('ENTRA_CLIENT_ID')
+param entraTenantId = readEnvironmentVariable('ENTRA_TENANT_ID', '36db2b04-cb18-4456-8596-7a0396ebdbec')
+param entraClientId = readEnvironmentVariable('ENTRA_CLIENT_ID', 'dcd63817-e2e2-4ca8-b433-0bf63a043961') // St. Mark CMS
 param entraClientSecret = readEnvironmentVariable('ENTRA_CLIENT_SECRET')
 param sessionSecret = readEnvironmentVariable('SESSION_SECRET')
 param cmsAdmins = readEnvironmentVariable('CMS_ADMINS', '')
-param entraEditorGroup = readEnvironmentVariable('ENTRA_EDITOR_GROUP', '')
+param entraEditorGroup = readEnvironmentVariable('ENTRA_EDITOR_GROUP', '538c0fb4-ab00-467f-b18e-19650488c0f4') // SMCS Website Editors
 param retentionInDays = 90

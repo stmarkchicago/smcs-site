@@ -24,6 +24,9 @@ param location string = resourceGroup().location
 @description('Name of the user-assigned managed identity in this resource group that the app runs as (created by the administrator).')
 param identityName string = 'smcs-site-identity'
 
+@description('Object id of the deployment identity\'s service principal (smcs-site-deploy). It seeds the content from GitHub Actions, so it is given the Cosmos DB data role too. Empty to skip.')
+param deployPrincipalId string = ''
+
 @description('Container image to run, e.g. ghcr.io/stmarkchicago/smcs-site:main')
 param image string
 
@@ -127,6 +130,7 @@ var containers = [
   { name: 'settings', pk: '/id' }
   { name: 'media', pk: '/id' }
   { name: 'audit', pk: '/id' }
+  { name: 'types', pk: '/id' }
 ]
 
 resource cosmosContainers 'Microsoft.DocumentDB/databaseAccounts/sqlDatabases/containers@2024-05-15' = [
@@ -251,6 +255,17 @@ resource cosmosDataContributor 'Microsoft.DocumentDB/databaseAccounts/sqlRoleAss
   properties: {
     roleDefinitionId: '${cosmos.id}/sqlRoleDefinitions/00000000-0000-0000-0000-000000000002'
     principalId: identity.properties.principalId
+    scope: cosmos.id
+  }
+}
+
+// The same data role for the deployment identity, which seeds the empty repository from the workflow.
+resource cosmosDataContributorDeploy 'Microsoft.DocumentDB/databaseAccounts/sqlRoleAssignments@2024-05-15' = if (!empty(deployPrincipalId)) {
+  parent: cosmos
+  name: guid(cosmos.id, deployPrincipalId, 'data-contributor')
+  properties: {
+    roleDefinitionId: '${cosmos.id}/sqlRoleDefinitions/00000000-0000-0000-0000-000000000002'
+    principalId: deployPrincipalId
     scope: cosmos.id
   }
 }

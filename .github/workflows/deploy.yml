@@ -1,29 +1,44 @@
 name: Deploy
 
-# Builds the container image, publishes it to GitHub Container Registry and updates the
-# Azure Container App. Runs on every push to main and by hand.
+# Builds the container image, publishes it to GitHub Container Registry, updates the Azure
+# Container App and fills an empty content repository.
 #
-# Repository secrets: AZURE_CLIENT_ID, AZURE_TENANT_ID, AZURE_SUBSCRIPTION_ID (a federated
-# credential for GitHub Actions with Contributor on the resource group smcs-website-rg). See infra/README.md.
+# It runs in the church's repository only (stmarkchicago/smcs-site), which holds the Azure
+# credentials, on every push to the branch the site is built from: rebuild/site-and-cms until the
+# cutover, main after it. Anywhere else (a fork, the developer's own repository) the job is skipped.
+#
+# Repository secrets: AZURE_CLIENT_ID, AZURE_TENANT_ID, AZURE_SUBSCRIPTION_ID: the smcs-site-deploy
+# app registration, with a federated credential for each of the two branches and Contributor and
+# Storage Blob Data Contributor on the resource group smcs-website-rg. See infra/ADMIN-REQUEST.md.
+#
+# The first run comes before the resources exist: it publishes the image and stops there, saying so.
+# Create the resources with infra/main.bicep (infra/README.md §2), then run it again.
 
 on:
   push:
-    branches: [main]
+    branches: [main, rebuild/site-and-cms]
   workflow_dispatch:
 
 env:
   IMAGE: ghcr.io/${{ github.repository }}
   RESOURCE_GROUP: smcs-website-rg
   APP_NAME: stmark-site
+  COSMOS_ACCOUNT: stmark-cosmos
 
 permissions:
   contents: read
   packages: write
   id-token: write
 
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
 jobs:
   build-and-deploy:
+    if: github.repository == 'stmarkchicago/smcs-site'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: docker/login-action@v3
@@ -38,15 +53,44 @@ jobs:
           tags: |
             ${{ env.IMAGE }}:main
             ${{ env.IMAGE }}:${{ github.sha }}
+      # The seeder's dependencies go in before the Azure sign-in: the sign-in's token exchange is
+      # good for a few minutes, and the seeder asks for its Cosmos DB and Storage tokens within them.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
       - uses: azure/login@v2
         with:
           client-id: ${{ secrets.AZURE_CLIENT_ID }}
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
       - name: Update the container app
+        id: app
         run: |
-          az containerapp update -g "$RESOURCE_GROUP" -n "$APP_NAME" --image "$IMAGE:${{ github.sha }}"
+          az config set extension.use_dynamic_install=yes_without_prompt 2>/dev/null
+          if az containerapp show -g "$RESOURCE_GROUP" -n "$APP_NAME" -o none 2>/dev/null; then
+            az containerapp update -g "$RESOURCE_GROUP" -n "$APP_NAME" --image "$IMAGE:${{ github.sha }}" -o none
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::The image is published. The container app $APP_NAME does not exist yet: create the resources with infra/main.bicep (infra/README.md §2), then run this workflow again."
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Seed the content if the repository is empty
+        if: steps.app.outputs.exists == 'true'
+        run: |
+          export COSMOS_ENDPOINT=$(az cosmosdb show -g "$RESOURCE_GROUP" -n "$COSMOS_ACCOUNT" --query documentEndpoint -o tsv)
+          export AZURE_STORAGE_ACCOUNT=$(az storage account list -g "$RESOURCE_GROUP" --query "[?starts_with(name, 'stmarkmedia')].name | [0]" -o tsv)
+          export COSMOS_DATABASE=stmark AZURE_STORAGE_CONTAINER=media
+          test -n "$COSMOS_ENDPOINT" && test -n "$AZURE_STORAGE_ACCOUNT"
+          npx tsx tools/seed-cms.ts
       - name: Check the site answers
+        if: steps.app.outputs.exists == 'true'
         run: |
           FQDN=$(az containerapp show -g "$RESOURCE_GROUP" -n "$APP_NAME" --query properties.configuration.ingress.fqdn -o tsv)
-          curl -fsS "https://$FQDN/healthz"
+          for i in $(seq 1 30); do
+            if curl -fsS --max-time 20 "https://$FQDN/healthz"; then echo; break; fi
+            if [ "$i" = 30 ]; then echo "The site did not answer at https://$FQDN/healthz"; exit 1; fi
+            sleep 10
+          done
+          curl -fsS --max-time 30 -o /dev/null -w "home page: HTTP %{http_code}\n" "https://$FQDN/"

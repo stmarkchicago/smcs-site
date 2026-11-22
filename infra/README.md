@@ -4,7 +4,7 @@ What the church's subscription needs, in order. The church's subscription ("Micr
 
 ## 0. The administrator's one-time setup
 
-`infra/ADMIN-REQUEST.md`: the `Microsoft.App` provider registered; a user-assigned identity `smcs-site-identity` with Storage Blob Data Contributor on the group (the app runs as it); an app registration `smcs-site-deploy` with federated credentials for GitHub Actions and Contributor + Storage Blob Data Contributor on the group; the CMS sign-in registration and the editors' group; the GitHub repository secrets.
+`infra/ADMIN-REQUEST.md` (done by the administrator, 16 Nov 2026): the `Microsoft.App` provider registered; a user-assigned identity `smcs-site-identity` with Storage Blob Data Contributor on the group (the app runs as it); an app registration `smcs-site-deploy` with federated credentials for GitHub Actions and Contributor + Storage Blob Data Contributor on the group; the CMS sign-in registration and the editors' group; the GitHub repository secrets.
 
 ## 1. Entra ID app registration (the CMS sign-in)
 
@@ -18,36 +18,34 @@ Item 4 of the request. If the administrator prefers the developer to do it, in t
 
 Record: tenant id (`ENTRA_TENANT_ID`), application (client) id (`ENTRA_CLIENT_ID`).
 
-## 2. The resources
+## 2. The image (first, so the app has something to run)
+
+`.github/workflows/deploy.yml` runs in the church's repository only (`stmarkchicago/smcs-site`), on every push to `rebuild/site-and-cms` (until the cutover) and to `main` (after it). It builds the image, publishes it to GitHub Container Registry as `ghcr.io/stmarkchicago/smcs-site:main` and `:<commit>`, updates the container app, fills an empty content repository and checks that the site answers. In any other repository the job is skipped.
+
+- Repository secrets: `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` — the `smcs-site-deploy` app registration of the request (a federated credential for each of the two branches, Contributor and Storage Blob Data Contributor on `smcs-website-rg`).
+- The first run comes before the resources exist: it publishes the image and stops there with a notice. The package is private when it is first published, so an administrator of the organisation sets it to Public (Organization → Packages → smcs-site → Package settings), or the app is given a registry secret (`az containerapp registry set`). The image holds the site's code only.
+- A workflow can be started by hand only once its file is on the repository's default branch, so before the cutover a run is started by pushing to `rebuild/site-and-cms` (or by re-running the last run in the Actions tab).
+
+## 3. The resources
 
 ```
 az login
-export ENTRA_TENANT_ID=36db2b04-cb18-4456-8596-7a0396ebdbec ENTRA_CLIENT_ID=… ENTRA_CLIENT_SECRET=… SESSION_SECRET=$(openssl rand -hex 32) CMS_ADMINS=head@stmarkchristian.school ENTRA_EDITOR_GROUP=…
+export ENTRA_CLIENT_SECRET=… SESSION_SECRET=$(openssl rand -hex 32) CMS_ADMINS=head@stmarkchristian.school
 az deployment group what-if -g smcs-website-rg -f infra/main.bicep -p infra/main.bicepparam   # a dry run: nothing is created
 az deployment group create  -g smcs-website-rg -f infra/main.bicep -p infra/main.bicepparam
 ```
 
-Creates, beside the current site's resources (which it leaves alone): Log Analytics + Application Insights (retention 90 days, IP masking on), Cosmos DB `stmark-cosmos` (serverless, local auth disabled), a Storage account with a private `media` container, a Container Apps environment and the `stmark-site` app running as the administrator's `smcs-site-identity`, which the deployment gives Cosmos DB Data Contributor (a Cosmos role, within Contributor's rights). Outputs the app's address (`siteFqdn`).
+The identifiers the administrator created (tenant, the CMS registration, the editors' group, the deployment identity) are the defaults in `infra/main.bicepparam`; only the two secrets and the administrators' emails come from the environment.
+
+Creates, beside the current site's resources (which it leaves alone): Log Analytics + Application Insights (retention 90 days, IP masking on), Cosmos DB `stmark-cosmos` (serverless, local auth disabled) with its database and six containers, a Storage account with a private `media` container, a Container Apps environment and the `stmark-site` app running as the administrator's `smcs-site-identity`. The deployment gives that identity, and the deployment identity that seeds, Cosmos DB Data Contributor (a Cosmos role, within Contributor's rights). Outputs the app's address (`siteFqdn`).
 
 `minReplicas` is 0 (scale to zero; the first request after idle takes a few seconds) or 1 (always on). The church decides; change the parameter and redeploy.
 
-## 3. The image
-
-`.github/workflows/deploy.yml` builds the image on every push to `main` and publishes it to GitHub Container Registry as `ghcr.io/stmarkchicago/smcs-site:main`, then updates the container app. It needs these repository secrets:
-
-- `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` — the `smcs-site-deploy` app registration of the request (federated credential for GitHub Actions, Contributor and Storage Blob Data Contributor on `smcs-website-rg`).
-- The package must be readable by the container app: make the GHCR package public, or give the app a registry secret (`az containerapp registry set`).
-
 ## 4. Seeding the content (once)
 
-The repository starts empty. From a checkout with the Azure identity signed in (`az login` as a user with the same two data roles, or the CI job in `.github/workflows/seed.yml`):
+The repository starts empty, and the public pages answer with an error until it is filled. The deploy workflow fills it: once the app exists, run the workflow again (§2) and its seed step stores the 25 pages (published), the collections, the settings, the object types and the 64 images. On later runs the step finds a site and does nothing.
 
-```
-export COSMOS_ENDPOINT=https://stmark-cosmos.documents.azure.com:443/ COSMOS_DATABASE=stmark AZURE_STORAGE_ACCOUNT=<storageAccount output>
-npm run content:import && npm run cms:seed
-```
-
-Seeds the 25 pages (published), the collections, the settings and the 64 images. Running it again does nothing unless `--force`.
+Neither the database nor the storage account accepts keys, so seeding needs an identity with both data roles: the deployment identity has them, the developer's own account does not (the Storage role is an Azure role assignment). To reseed over an existing site, `npx tsx tools/seed-cms.ts --force` under such an identity, or `.github/workflows/seed.yml` with `force` once the workflows are on the default branch.
 
 ## 5. The custom domain
 

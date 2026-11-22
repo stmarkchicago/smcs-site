@@ -6,9 +6,9 @@ Everything between a working build and the new site answering at www.stmarkchris
 
 1. Access to the church's Azure subscription: Contributor on `smcs-website-rg` only (granted 20 Oct 2026). The administrator's one-time setup, sent as `infra/ADMIN-REQUEST.md` (provider registration, the app's identity and its storage role, the deployment identity, the CMS sign-in registration and editors' group, the GitHub secrets). The deployment assigns no Azure roles itself (verified by a dry run, 25 Oct 2026).
 2. Entra app registration for the CMS: item 4 of the request, or `infra/README.md` §1 if IT does it. Decide who edits: the `SMCS Website Editors` group, app roles, or every tenant user; and `CMS_ADMINS`.
-3. Deploy the resources: `infra/README.md` §2. Decide `minReplicas` (0 scale-to-zero, 1 always on) with the church.
-4. GitHub: repository secrets for the deploy workflow; make the GHCR package readable by the app. First deployment: `infra/README.md` §3.
-5. Seed the content: `infra/README.md` §4. Check `https://<app>/healthz`, `/`, `/admin` (sign in with a school account).
+3. The image: push to `rebuild/site-and-cms` in the church's repository; the first run publishes it. The administrator sets the GHCR package to Public: `infra/README.md` §2.
+4. Deploy the resources: `infra/README.md` §3. Decide `minReplicas` (0 scale-to-zero, 1 always on) with the church.
+5. Seed the content: run the deploy workflow again, `infra/README.md` §4. Check `https://<app>/healthz`, `/`, `/admin` (sign in with a school account).
 6. Custom domain `new.stmarkchristian.school`: `infra/README.md` §5. Then `BASE=https://new.stmarkchristian.school npm run check:crawl`.
 
 ## B. Before launch: the content (school, through the CMS)
