@@ -3,7 +3,9 @@
 //   Container Apps (the site, the CMS and the API in one container) · Cosmos DB (NoSQL, serverless) ·
 //   Storage account (the images) · Log Analytics + Application Insights (the measurement and the host's logs)
 //
-// The container app signs in to Cosmos DB and Storage with its managed identity; no key is stored.
+// The container app signs in to Cosmos DB and Storage with a user-assigned managed identity that the
+// subscription's administrator creates beforehand (with Storage Blob Data Contributor on the resource
+// group); no key is stored, and this deployment assigns no Azure roles, so Contributor on the group is enough.
 //
 //   az deployment group create -g <resource-group> -f infra/main.bicep -p infra/main.bicepparam
 //
@@ -19,7 +21,13 @@ param prefix string = 'stmark'
 @description('Azure region.')
 param location string = resourceGroup().location
 
-@description('Container image to run, e.g. ghcr.io/kyrillosantoon/stmark-school-website:main')
+@description('Name of the user-assigned managed identity in this resource group that the app runs as (created by the administrator).')
+param identityName string = 'smcs-site-identity'
+
+@description('Object id of the deployment identity\'s service principal (smcs-site-deploy). It seeds the content from GitHub Actions, so it is given the Cosmos DB data role too. Empty to skip.')
+param deployPrincipalId string = ''
+
+@description('Container image to run, e.g. ghcr.io/stmarkchicago/smcs-site:main')
 param image string
 
 @description('0 scales to zero when idle (a few seconds to wake); 1 keeps one replica always on.')
@@ -61,6 +69,11 @@ var names = {
   app: '${prefix}-site'
   cosmos: '${prefix}-cosmos'
   storage: toLower(replace('${prefix}media${uniqueString(resourceGroup().id)}', '-', ''))
+}
+
+// The identity the app runs as. Created by the administrator, who grants it Storage Blob Data Contributor on the group.
+resource identity 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' existing = {
+  name: identityName
 }
 
 // ---------- Logs and measurement ----------
@@ -117,6 +130,7 @@ var containers = [
   { name: 'settings', pk: '/id' }
   { name: 'media', pk: '/id' }
   { name: 'audit', pk: '/id' }
+  { name: 'types', pk: '/id' }
 ]
 
 resource cosmosContainers 'Microsoft.DocumentDB/databaseAccounts/sqlDatabases/containers@2024-05-15' = [
@@ -172,7 +186,10 @@ resource env 'Microsoft.App/managedEnvironments@2024-03-01' = {
 resource site 'Microsoft.App/containerApps@2024-03-01' = {
   name: names.app
   location: location
-  identity: { type: 'SystemAssigned' }
+  identity: {
+    type: 'UserAssigned'
+    userAssignedIdentities: { '${identity.id}': {} }
+  }
   properties: {
     managedEnvironmentId: env.id
     configuration: {
@@ -197,6 +214,7 @@ resource site 'Microsoft.App/containerApps@2024-03-01' = {
           env: [
             { name: 'NODE_ENV', value: 'production' }
             { name: 'PORT', value: '3000' }
+            { name: 'AZURE_CLIENT_ID', value: identity.properties.clientId }
             { name: 'SITE_URL', value: siteUrl }
             { name: 'SESSION_SECRET', secretRef: 'session-secret' }
             { name: 'ENTRA_TENANT_ID', value: entraTenantId }
@@ -227,6 +245,8 @@ resource site 'Microsoft.App/containerApps@2024-03-01' = {
 }
 
 // ---------- Data-plane access for the app's identity ----------
+// Cosmos DB's own data role (under Microsoft.DocumentDB, so Contributor may assign it). The Storage role is
+// an Azure role assignment, which Contributor may not make: the administrator grants it on the group once.
 
 // Cosmos DB built-in Data Contributor
 resource cosmosDataContributor 'Microsoft.DocumentDB/databaseAccounts/sqlRoleAssignments@2024-05-15' = {
@@ -234,19 +254,19 @@ resource cosmosDataContributor 'Microsoft.DocumentDB/databaseAccounts/sqlRoleAss
   name: guid(cosmos.id, site.id, 'data-contributor')
   properties: {
     roleDefinitionId: '${cosmos.id}/sqlRoleDefinitions/00000000-0000-0000-0000-000000000002'
-    principalId: site.identity.principalId
+    principalId: identity.properties.principalId
     scope: cosmos.id
   }
 }
 
-// Storage Blob Data Contributor
-resource blobContributor 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
-  name: guid(storage.id, site.id, 'blob-contributor')
-  scope: storage
+// The same data role for the deployment identity, which seeds the empty repository from the workflow.
+resource cosmosDataContributorDeploy 'Microsoft.DocumentDB/databaseAccounts/sqlRoleAssignments@2024-05-15' = if (!empty(deployPrincipalId)) {
+  parent: cosmos
+  name: guid(cosmos.id, deployPrincipalId, 'data-contributor')
   properties: {
-    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', 'ba92f5b4-2d11-453d-a403-e96b0029c9fe')
-    principalId: site.identity.principalId
-    principalType: 'ServicePrincipal'
+    roleDefinitionId: '${cosmos.id}/sqlRoleDefinitions/00000000-0000-0000-0000-000000000002'
+    principalId: deployPrincipalId
+    scope: cosmos.id
   }
 }
 
@@ -254,4 +274,4 @@ output siteFqdn string = site.properties.configuration.ingress.fqdn
 output cosmosEndpoint string = cosmos.properties.documentEndpoint
 output storageAccount string = storage.name
 output insightsName string = insights.name
-output appPrincipalId string = site.identity.principalId
+output appPrincipalId string = identity.properties.principalId
