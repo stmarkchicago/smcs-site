@@ -11,8 +11,9 @@ name: Deploy
 # app registration, with a federated credential for each of the two branches and Contributor and
 # Storage Blob Data Contributor on the resource group smcs-website-rg. See infra/ADMIN-REQUEST.md.
 #
-# The first run comes before the resources exist: it publishes the image and stops there, saying so.
-# Create the resources with infra/main.bicep (infra/README.md §2), then run it again.
+# A run before the resources exist publishes the image and stops there, saying so. Once the database
+# and the storage exist (infra/main.bicep, infra/README.md §3) a run seeds them; once the app exists a
+# run updates it and waits for the site to answer.
 
 on:
   push:
@@ -73,16 +74,18 @@ jobs:
             az containerapp update -g "$RESOURCE_GROUP" -n "$APP_NAME" --image "$IMAGE:${{ github.sha }}" -o none
             echo "exists=true" >> "$GITHUB_OUTPUT"
           else
-            echo "::notice::The image is published. The container app $APP_NAME does not exist yet: create the resources with infra/main.bicep (infra/README.md §2), then run this workflow again."
+            echo "::notice::The image is published. The container app $APP_NAME does not exist yet: create it with infra/main.bicep (infra/README.md §3), then run this workflow again."
             echo "exists=false" >> "$GITHUB_OUTPUT"
           fi
       - name: Seed the content if the repository is empty
-        if: steps.app.outputs.exists == 'true'
         run: |
-          export COSMOS_ENDPOINT=$(az cosmosdb show -g "$RESOURCE_GROUP" -n "$COSMOS_ACCOUNT" --query documentEndpoint -o tsv)
-          export AZURE_STORAGE_ACCOUNT=$(az storage account list -g "$RESOURCE_GROUP" --query "[?starts_with(name, 'stmarkmedia')].name | [0]" -o tsv)
-          export COSMOS_DATABASE=stmark AZURE_STORAGE_CONTAINER=media
-          test -n "$COSMOS_ENDPOINT" && test -n "$AZURE_STORAGE_ACCOUNT"
+          COSMOS_ENDPOINT=$(az cosmosdb show -g "$RESOURCE_GROUP" -n "$COSMOS_ACCOUNT" --query documentEndpoint -o tsv 2>/dev/null || true)
+          AZURE_STORAGE_ACCOUNT=$(az storage account list -g "$RESOURCE_GROUP" --query "[?starts_with(name, 'stmarkmedia')].name | [0]" -o tsv 2>/dev/null || true)
+          if [ -z "$COSMOS_ENDPOINT" ] || [ -z "$AZURE_STORAGE_ACCOUNT" ]; then
+            echo "::notice::The database and the storage do not exist yet; nothing to seed."
+            exit 0
+          fi
+          export COSMOS_ENDPOINT AZURE_STORAGE_ACCOUNT COSMOS_DATABASE=stmark AZURE_STORAGE_CONTAINER=media
           npx tsx tools/seed-cms.ts
       - name: Check the site answers
         if: steps.app.outputs.exists == 'true'

@@ -27,6 +27,9 @@ param identityName string = 'smcs-site-identity'
 @description('Object id of the deployment identity\'s service principal (smcs-site-deploy). It seeds the content from GitHub Actions, so it is given the Cosmos DB data role too. Empty to skip.')
 param deployPrincipalId string = ''
 
+@description('False creates everything except the container app: the database, the storage, the logs and the app environment. Used before the image can be pulled (the package is private until an administrator makes it public); the content can be seeded meanwhile.')
+param deployApp bool = true
+
 @description('Container image to run, e.g. ghcr.io/stmarkchicago/smcs-site:main')
 param image string
 
@@ -183,7 +186,7 @@ resource env 'Microsoft.App/managedEnvironments@2024-03-01' = {
   }
 }
 
-resource site 'Microsoft.App/containerApps@2024-03-01' = {
+resource site 'Microsoft.App/containerApps@2024-03-01' = if (deployApp) {
   name: names.app
   location: location
   identity: {
@@ -251,7 +254,7 @@ resource site 'Microsoft.App/containerApps@2024-03-01' = {
 // Cosmos DB built-in Data Contributor
 resource cosmosDataContributor 'Microsoft.DocumentDB/databaseAccounts/sqlRoleAssignments@2024-05-15' = {
   parent: cosmos
-  name: guid(cosmos.id, site.id, 'data-contributor')
+  name: guid(cosmos.id, identity.id, 'data-contributor')
   properties: {
     roleDefinitionId: '${cosmos.id}/sqlRoleDefinitions/00000000-0000-0000-0000-000000000002'
     principalId: identity.properties.principalId
@@ -270,7 +273,9 @@ resource cosmosDataContributorDeploy 'Microsoft.DocumentDB/databaseAccounts/sqlR
   }
 }
 
-output siteFqdn string = site.properties.configuration.ingress.fqdn
+output siteFqdn string = deployApp ? site!.properties.configuration.ingress.fqdn : ''
+output environmentDomain string = env.properties.defaultDomain
+output domainVerificationId string = env.properties.customDomainConfiguration.customDomainVerificationId
 output cosmosEndpoint string = cosmos.properties.documentEndpoint
 output storageAccount string = storage.name
 output insightsName string = insights.name
