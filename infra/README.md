@@ -39,6 +39,8 @@ The identifiers the administrator created (tenant, the CMS registration, the edi
 
 Creates, beside the current site's resources (which it leaves alone): Log Analytics + Application Insights (retention 90 days, IP masking on), Cosmos DB `stmark-cosmos` (serverless, local auth disabled) with its database and six containers, a Storage account with a private `media` container, a Container Apps environment and the `stmark-site` app running as the administrator's `smcs-site-identity`. The deployment gives that identity, and the deployment identity that seeds, Cosmos DB Data Contributor (a Cosmos role, within Contributor's rights). Outputs the app's address (`siteFqdn`).
 
+An environment that holds no app for some days is paused by Azure (`ManagedClusterSuspended`); creating the app wakes it, and that first creation then takes about fifteen minutes instead of two.
+
 `minReplicas` is 0 (scale to zero; the first request after idle takes a few seconds) or 1 (always on). The church decides; change the parameter and redeploy.
 
 ## 4. Seeding the content (once)
