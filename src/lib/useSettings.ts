@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { apiGet } from './api';
+import { readCache, writeCache } from './localCache';
 
 export interface HomeButton {
   label: string;
@@ -84,17 +85,37 @@ const DEFAULTS: SiteSettings = {
   },
 };
 
-let cached: SiteSettings | null = null;
+// One shared copy for the whole page. It starts from what this browser saw
+// last time (so the right colors, fonts and menu show at once), and the server
+// is asked only once per visit, no matter how many parts of the page need it.
+let current: SiteSettings | null = readCache<SiteSettings>('settings');
+let request: Promise<void> | null = null;
+const listeners = new Set<(s: SiteSettings) => void>();
+
+export function getStartingSettings(): SiteSettings {
+  return current ?? DEFAULTS;
+}
+
+export function loadSettings(): Promise<void> {
+  if (!request) {
+    request = apiGet<SiteSettings>('/settings')
+      .then((s) => {
+        current = s;
+        writeCache('settings', s);
+        listeners.forEach((l) => l(s));
+      })
+      .catch(() => { request = null; });
+  }
+  return request;
+}
 
 export function useSettings(): SiteSettings {
-  const [settings, setSettings] = useState<SiteSettings>(cached ?? DEFAULTS);
-
+  const [settings, setSettings] = useState<SiteSettings>(getStartingSettings);
   useEffect(() => {
-    if (cached) return;
-    apiGet<SiteSettings>('/settings')
-      .then((s) => { cached = s; setSettings(s); })
-      .catch(() => { /* keep defaults on failure */ });
+    listeners.add(setSettings);
+    if (current) setSettings(current);
+    loadSettings();
+    return () => { listeners.delete(setSettings); };
   }, []);
-
   return settings;
 }

@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { Routes, Route } from 'react-router-dom';
 import Nav from './components/Nav';
 import IdentityBar from './components/IdentityBar';
@@ -13,19 +14,22 @@ import Voices from './pages/Voices';
 import VoiceEntry from './pages/VoiceEntry';
 import Inquire from './pages/Inquire';
 import Visit from './pages/Visit';
-import AdminLayout from './admin/AdminLayout';
-import Dashboard from './admin/Dashboard';
-import PagesEditor from './admin/PagesEditor';
-import PageSectionsEditor from './admin/PageSectionsEditor';
-import BlogEditor from './admin/BlogEditor';
-import StaffEditor from './admin/StaffEditor';
-import EventsEditor from './admin/EventsEditor';
-import VoicesEditor from './admin/VoicesEditor';
-import TestimonialsEditor from './admin/TestimonialsEditor';
-import HeroSlidesEditor from './admin/HeroSlidesEditor';
-import SettingsEditor from './admin/SettingsEditor';
-import FormsInbox from './admin/FormsInbox';
-import AdminAssistant from './admin/AdminAssistant';
+
+// The admin screens (text editor, drag and drop, etc.) are big and only staff
+// use them, so they download only when someone opens /admin.
+const AdminLayout = lazy(() => import('./admin/AdminLayout'));
+const Dashboard = lazy(() => import('./admin/Dashboard'));
+const PagesEditor = lazy(() => import('./admin/PagesEditor'));
+const PageSectionsEditor = lazy(() => import('./admin/PageSectionsEditor'));
+const BlogEditor = lazy(() => import('./admin/BlogEditor'));
+const StaffEditor = lazy(() => import('./admin/StaffEditor'));
+const EventsEditor = lazy(() => import('./admin/EventsEditor'));
+const VoicesEditor = lazy(() => import('./admin/VoicesEditor'));
+const TestimonialsEditor = lazy(() => import('./admin/TestimonialsEditor'));
+const HeroSlidesEditor = lazy(() => import('./admin/HeroSlidesEditor'));
+const SettingsEditor = lazy(() => import('./admin/SettingsEditor'));
+const FormsInbox = lazy(() => import('./admin/FormsInbox'));
+const AdminAssistant = lazy(() => import('./admin/AdminAssistant'));
 
 function PublicLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -61,6 +65,7 @@ const staticPages = [
 
 export default function App() {
   return (
+    <Suspense fallback={<p style={{ padding: 24, fontFamily: 'system-ui, sans-serif' }}>Loading…</p>}>
     <Routes>
       <Route path="/" element={<PublicLayout><Home /></PublicLayout>} />
 
@@ -100,5 +105,6 @@ export default function App() {
         <Route path="assistant" element={<AdminAssistant />} />
       </Route>
     </Routes>
+    </Suspense>
   );
 }

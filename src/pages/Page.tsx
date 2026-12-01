@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { apiGet } from '../lib/api';
+import { readCache, writeCache, clearCache } from '../lib/localCache';
 import Hero from '../components/Hero';
 import Breadcrumbs from '../components/Breadcrumbs';
 import type { Block } from '../lib/blockTypes';
@@ -41,14 +42,24 @@ function renderBody(body: string) {
 export default function Page({ slug: fixedSlug }: { slug?: string }) {
   const params = useParams();
   const slug = fixedSlug ?? params.slug ?? '';
-  const [page, setPage] = useState<PageContent | null>(null);
-  const [status, setStatus] = useState<'loading' | 'ok' | 'notfound' | 'error'>('loading');
+  // Start from this browser's saved copy of the page (if any), so it shows at once.
+  const [page, setPage] = useState<PageContent | null>(() => readCache<PageContent>(`page:${slug}`));
+  const [status, setStatus] = useState<'loading' | 'ok' | 'notfound' | 'error'>(() => (page ? 'ok' : 'loading'));
 
   useEffect(() => {
-    setStatus('loading');
+    let active = true;
+    const saved = readCache<PageContent>(`page:${slug}`);
+    setPage(saved);
+    setStatus(saved ? 'ok' : 'loading');
+    // Always fetch the latest copy; it replaces the saved one as soon as it arrives.
     apiGet<PageContent>(`/pages/${slug}`)
-      .then((p) => { setPage(p); setStatus('ok'); })
-      .catch((e) => setStatus(e.message.includes('404') ? 'notfound' : 'error'));
+      .then((p) => { if (!active) return; setPage(p); setStatus('ok'); writeCache(`page:${slug}`, p); })
+      .catch((e) => {
+        if (!active) return;
+        if (e.message.includes('404')) { clearCache(`page:${slug}`); setPage(null); setStatus('notfound'); }
+        else if (!saved) setStatus('error'); // keep showing the saved copy if the server hiccups
+      });
+    return () => { active = false; };
   }, [slug]);
 
   if (status === 'loading') return <main style={{ padding: 'var(--space-5)', textAlign: 'center' }}>Loading…</main>;
