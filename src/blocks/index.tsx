@@ -6,6 +6,7 @@ import ScheduleBlock from './ScheduleBlock';
 import ExternalLinkBlock from './ExternalLinkBlock';
 import MarkdownBlock from './MarkdownBlock';
 import HtmlEmbedBlock from './HtmlEmbedBlock';
+import PdfBlock from './PdfBlock';
 
 export const BLOCK_COMPONENTS: Record<BlockType, React.ComponentType<{ config: any }>> = {
   richText: RichTextBlock,
@@ -15,4 +16,5 @@ export const BLOCK_COMPONENTS: Record<BlockType, React.ComponentType<{ config: a
   externalLink: ExternalLinkBlock,
   markdown: MarkdownBlock,
   htmlEmbed: HtmlEmbedBlock,
+  pdf: PdfBlock,
 };

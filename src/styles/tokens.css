@@ -148,3 +148,17 @@ a { color: var(--color-brand-blue); }
 .markdown-content iframe { max-width: 100%; border: none; }
 .markdown-content blockquote { border-left: 3px solid var(--color-muted-gold); margin: 0 0 1em; padding-left: 1em; color: var(--color-ink-slate); }
 .markdown-content code { background: var(--color-warm-ivory); padding: 2px 5px; font-size: 0.9em; }
+
+/* PDF Document section */
+.pdf-block { max-width: var(--content-max); margin: 0 auto; padding: 0 var(--space-3); width: 100%; box-sizing: border-box; }
+.pdf-actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-bottom: var(--space-3); }
+.pdf-pages { max-width: 900px; margin: 0 auto; }
+.pdf-page { background: #fff; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.14); margin-bottom: 18px; overflow: hidden; }
+.pdf-page:last-child { margin-bottom: 0; }
+.pdf-status { text-align: center; color: inherit; opacity: 0.75; padding: var(--space-3) 0; }
+@media (max-width: 600px) {
+  .pdf-block { padding: 0 12px; }
+  .pdf-page { margin-bottom: 10px; }
+}
+.pdf-block > h2 { text-align: center; }
+.pdf-actions .cta-primary { background: var(--color-heritage-blue); color: var(--color-parchment-white); }

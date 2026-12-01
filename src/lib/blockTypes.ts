@@ -13,7 +13,8 @@ export type BlockType =
   | 'schedule'
   | 'externalLink'
   | 'markdown'
-  | 'htmlEmbed';
+  | 'htmlEmbed'
+  | 'pdf';
 
 export type SectionBackground = 'none' | 'ivory' | 'navy' | 'gold';
 
@@ -89,6 +90,14 @@ export interface HtmlEmbedConfig {
   height?: number;
 }
 
+export interface PdfConfig {
+  heading?: string;
+  url: string;              // uploaded PDF (or any PDF address)
+  title?: string;           // friendly name, used for the downloaded file
+  showDownload?: boolean;   // defaults to true
+  showOpen?: boolean;       // defaults to true
+}
+
 export const BLOCK_DEFINITIONS: Record<BlockType, { label: string; defaultConfig: any }> = {
   richText: { label: 'Text Section', defaultConfig: { body: '' } as RichTextConfig },
   gallery: { label: 'Photo Gallery', defaultConfig: { images: [] } as GalleryConfig },
@@ -97,4 +106,5 @@ export const BLOCK_DEFINITIONS: Record<BlockType, { label: string; defaultConfig
   externalLink: { label: 'External Link Button', defaultConfig: { buttonLabel: 'Learn More', url: '' } as ExternalLinkConfig },
   markdown: { label: 'Markdown / Free-form Content', defaultConfig: { markdown: '' } as MarkdownConfig },
   htmlEmbed: { label: 'Embedded Form / Widget (e.g. EasyTithe)', defaultConfig: { html: '', height: 700 } as HtmlEmbedConfig },
+  pdf: { label: 'PDF Document (shown on the page)', defaultConfig: { url: '' } as PdfConfig },
 };
