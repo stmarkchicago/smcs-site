@@ -24,4 +24,5 @@ param entraClientSecret = readEnvironmentVariable('ENTRA_CLIENT_SECRET', '') // 
 param sessionSecret = readEnvironmentVariable('SESSION_SECRET', '') // required when the app is deployed
 param cmsAdmins = readEnvironmentVariable('CMS_ADMINS', '')
 param entraEditorGroup = readEnvironmentVariable('ENTRA_EDITOR_GROUP', '538c0fb4-ab00-467f-b18e-19650488c0f4') // SMCS Website Editors
+param entraAdminGroup = readEnvironmentVariable('ENTRA_ADMIN_GROUP', 'dc0f0c0a-c251-4d1c-9692-df779de5f281') // SMCS Website Admins (created 23 Dec 2026)
 param retentionInDays = 90

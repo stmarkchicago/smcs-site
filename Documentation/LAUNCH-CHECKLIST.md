@@ -8,7 +8,7 @@ The new site has answered at `www.stmarkchristian.school`, at the bare domain an
 
 - Item 17, first half: Site settings → Site address still holds `https://new.stmarkchristian.school`, so `sitemap.xml`, `robots.txt` and the structured data name that address. A CMS administrator changes it to `https://www.stmarkchristian.school`.
 - Item 14: `/donate` answers "Page not found", and the footer's "Support St. Mark's" link points at it.
-- Site settings (the menus, the footer, the contact details, the redirects) can be changed by CMS administrators only, the accounts in `CMS_ADMINS`; an editor who opens them is told "Administrators only".
+- Site settings (the menus, the footer, the contact details, the redirects) can be changed by CMS administrators only, the members of the Entra group SMCS Website Admins (since 23 December 2026) and the accounts in `CMS_ADMINS`; an editor who opens them is told "Administrators only".
 - Items 7 to 13 as the school completes them, and 20 to 22.
 
 ## A. Before the first deployment (IT)

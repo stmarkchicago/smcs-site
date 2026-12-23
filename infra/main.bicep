@@ -70,6 +70,9 @@ param cmsAdmins string = ''
 @description('Entra group object id whose members are CMS editors (leave empty to use app roles or CMS_ADMINS only).')
 param entraEditorGroup string = ''
 
+@description('Object id of the Entra security group whose members are administrators of the CMS (Site settings, content types). Empty: administrators are the CMS_ADMINS emails only.')
+param entraAdminGroup string = ''
+
 @description('Days the host logs and the analytics counts are kept (the Privacy Policy states this).')
 @minValue(30)
 @maxValue(730)
@@ -248,6 +251,7 @@ resource site 'Microsoft.App/containerApps@2024-03-01' = if (deployApp) {
             { name: 'AZURE_STORAGE_ACCOUNT', value: storage.name }
             { name: 'AZURE_STORAGE_CONTAINER', value: 'media' }
             { name: 'APPLICATIONINSIGHTS_CONNECTION_STRING', secretRef: 'insights-connection-string' }
+            { name: 'ENTRA_ADMIN_GROUP', value: entraAdminGroup }
           ]
           probes: [
             { type: 'Liveness', httpGet: { path: '/healthz', port: 3000 }, periodSeconds: 30 }

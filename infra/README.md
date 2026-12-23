@@ -18,6 +18,15 @@ Item 4 of the request. If the administrator prefers the developer to do it, in t
 
 Record: tenant id (`ENTRA_TENANT_ID`), application (client) id (`ENTRA_CLIENT_ID`).
 
+### Who is an administrator, who is an editor
+
+Since 23 December 2026 both are Entra security groups in the church's directory, and nobody is added by changing the app:
+
+- **SMCS Website Editors** (`ENTRA_EDITOR_GROUP`): edits and publishes pages and records.
+- **SMCS Website Admins** (`ENTRA_ADMIN_GROUP`): also Site settings (the menus, the footer, the contact details, the redirects, the site's address), the content types, and publishing over open CONFIRM marks.
+
+To add an administrator, an owner of SMCS Website Admins adds the person as a member (Entra ID → Groups → SMCS Website Admins → Members); the person then signs out of the CMS and in again, because the role is decided at sign-in. An owner of a group is not a member of it. `CMS_ADMINS` stays as a fallback list of sign-in names that are administrators whatever the groups say.
+
 ## 2. The image (first, so the app has something to run)
 
 `.github/workflows/deploy.yml` runs in the church's repository only (`stmarkchicago/smcs-site`), on every push to `rebuild/site-and-cms` (until the cutover) and to `main` (after it). It builds the image, publishes it to GitHub Container Registry as `ghcr.io/stmarkchicago/smcs-site:main` and `:<commit>`, updates the container app, fills an empty content repository and checks that the site answers. In any other repository the job is skipped.
