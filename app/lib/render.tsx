@@ -4,7 +4,7 @@
  * whether the provisional captions show).
  *
  * The markup rules reproduce the design package's mockups exactly:
- *   **bold** → <strong>, *italic* → <em>, [text](url) → <a>
+ *   **bold** → <strong>, *italic* → <em>, [text](url) → <a>, ![alt text](images/name.jpg) → <img>
  *   [[CONFIRM: …]] → <span class="confirm" data-confirm="confirm-N">, numbered per page,
  *                    the same text sharing one number
  *   a year range 2027-2028 or a telephone number → <span class="nowrap">
@@ -59,7 +59,7 @@ function nowrap(text: string, key: string): ReactNode[] {
   );
 }
 
-const INLINE = /(\[\[CONFIRM:[^\]]*\]\])|\[([^\]]+)\]\(([^)\s]+)\)|\*\*(.+?)\*\*|\*(?!\*)((?:\*\*.+?\*\*|[^*])+?)\*(?!\*)/g;
+const INLINE = /(\[\[CONFIRM:[^\]]*\]\])|\[([^\]]+)\]\(([^)\s]+)\)|\*\*(.+?)\*\*|\*(?!\*)((?:\*\*.+?\*\*|[^*])+?)\*(?!\*)|!\[([^\]]*)\]\(([^)\s]+)\)/g;
 
 /** One line of text with inline marks. */
 export function inline(text: string, ctx: RenderCtx, key = "i"): ReactNode[] {
@@ -85,6 +85,9 @@ export function inline(text: string, ctx: RenderCtx, key = "i"): ReactNode[] {
       out.push(<strong key={`${key}-b${k++}`}>{inline(m[4], ctx, `${key}-b${k}`)}</strong>);
     } else if (m[5] !== undefined) {
       out.push(<em key={`${key}-e${k++}`}>{inline(m[5], ctx, `${key}-e${k}`)}</em>);
+    } else if (m[7] !== undefined) {
+      // An image in the text, by its library path (with or without the leading slash) or a full address.
+      out.push(<Img className="md-img" src={m[7].replace(/^\/(?=(images|videos)\/)/, "")} alt={m[6]} ctx={ctx} lazy key={`${key}-g${k++}`} />);
     }
     last = m.index! + m[0].length;
   }

@@ -12,7 +12,7 @@ export function CardList({ block, ctx }: BlockProps<"card-list">) {
           {block.items.map((it, i) => (
             <li data-reveal="" style={stagger(i)} key={i}>
               <article className="entry">
-                {it.photo && <Img src={it.photo} alt={it.alt ?? ""} ctx={ctx} lazy />}
+                {it.photo && <Img src={it.photo} alt={it.alt ?? ""} ctx={ctx} className={it.photo_whole ? "whole" : undefined} lazy />}
                 <div className="entry-body">
                   {it.meta && <p className="meta">{inline(it.meta, ctx, `m${i}`)}</p>}
                   <h3>{inline(it.title, ctx, `t${i}`)}</h3>

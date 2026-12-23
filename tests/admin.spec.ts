@@ -4,6 +4,7 @@
  * The test server runs on a seeded copy of the content (tests/setup/mockups.ts).
  */
 import { test, expect, type Page } from "@playwright/test";
+import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 const ROOT = resolve(import.meta.dirname, "..");
@@ -184,6 +185,60 @@ test("an administrator can add a content type, add a field to a built-in type, a
   await page.goto("/admin/types/clubs");
   await page.getByRole("button", { name: /Delete this type/ }).click();
   await expect(page).toHaveURL(/\/admin\/types\?message=Type\+deleted/);
+});
+
+test("a biography on a staff record opens in place on the Faculty & Staff page, and can be taken away again", async ({ page, request }) => {
+  await signIn(page);
+  const setBio = async (text: string) => {
+    await page.goto("/admin/collections/staff");
+    await page.getByRole("link", { name: "Mary Guirguis" }).click();
+    await page.locator("#f-bio").fill(text);
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.locator(".notice.ok")).toContainText("Mary Guirguis");
+  };
+  await setBio("Mary has led the school since it opened.\n\nShe teaches Latin.");
+  await page.goto("/about/faculty-staff");
+  const card = page.locator(".staff-card", { hasText: "Mary Guirguis" });
+  await expect(card.locator(".bio-text")).toBeHidden();
+  await card.locator("summary").click();
+  await expect(card.locator(".bio-text")).toBeVisible();
+  await expect(card.locator(".bio-text p")).toHaveText(["Mary has led the school since it opened.", "She teaches Latin."]);
+  // the others keep the link to the placeholder address
+  await expect(page.locator("a.staff-bio-link")).toHaveCount(17);
+  await setBio("");
+  // asked for afresh: the browser keeps the page it was served for a minute
+  const live = await (await request.get("/about/faculty-staff")).text();
+  expect(live).not.toContain('class="staff-bio"');
+  expect(live.match(/class="staff-bio-link"/g)).toHaveLength(18);
+});
+
+test("an editor adds a page; it is a draft until it is published, then it answers at its address", async ({ page, request }) => {
+  await signIn(page, "editor");
+  await page.locator("#new-title").fill("Test Gala");
+  await page.locator("#new-path").fill("/admissions/faqs");
+  await page.getByRole("button", { name: "Add the page" }).click();
+  await expect(page.locator(".notice.error")).toContainText("a page already answers at /admissions/faqs");
+  await page.locator("#new-path").fill("/community/test-gala");
+  await page.locator("#new-section").selectOption("Community");
+  await page.getByRole("button", { name: "Add the page" }).click();
+  await expect(page).toHaveURL(/\/admin\/pages\/test-gala\?/);
+  await expect(page.locator(".notice.ok")).toContainText("Page created as a draft");
+  expect((await request.get("/community/test-gala")).status()).toBe(404);
+  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await expect(page.locator(".notice.ok")).toContainText("Published");
+  const live = await request.get("/community/test-gala");
+  expect(live.status()).toBe(200);
+  const html = await live.text();
+  expect(html).toContain('<h1 id="b1-h">Test Gala</h1>');
+  expect(html).toContain("<title>Test Gala - St. Mark Christian School</title>");
+  expect(await (await request.get("/sitemap.xml")).text()).toContain("/community/test-gala</loc>");
+  // take it away again: unpublish it, then remove the draft from the test repository
+  page.on("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: "Unpublish" }).click();
+  await expect(page.locator(".notice.ok")).toContainText("Unpublished");
+  expect((await request.get("/community/test-gala")).status()).toBe(404);
+  const file = resolve(ROOT, process.env.CMS_DATA_DIR ?? "tools/out/cms-test", "pages.json");
+  writeFileSync(file, JSON.stringify((JSON.parse(readFileSync(file, "utf8")) as { id: string }[]).filter((p) => p.id !== "test-gala"), null, 2) + "\n");
 });
 
 async function cookieHeader(page: Page): Promise<string> {

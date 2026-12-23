@@ -7,7 +7,7 @@ import type { Block } from "~/schema/blocks.generated";
 import type { Page } from "~/lib/types";
 import type { CollectionName, CollectionRecord, PublishedSite } from "./types";
 
-const SYSTEM = new Set(["id", "collection", "order", "active", "updatedAt", "updatedBy", "sample", "permission_on_file", "featured", "category", "date", "bio", "author", "author_title", "author_photo", "calendar_label"]);
+const SYSTEM = new Set(["id", "collection", "order", "active", "updatedAt", "updatedBy", "sample", "permission_on_file", "featured", "category", "date", "author", "author_title", "author_photo", "calendar_label"]);
 
 /** A record as the block item: every field the record carries, less the CMS's own. */
 function toItem(record: CollectionRecord): Record<string, unknown> {

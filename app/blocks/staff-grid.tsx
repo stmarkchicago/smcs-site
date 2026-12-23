@@ -11,7 +11,8 @@ export function StaffGrid({ block, ctx }: BlockProps<"staff-grid">) {
     if (!g) groups.push((g = { name, items: [] }));
     g.items.push(it);
   }
-  // Until the biographies exist, every "View Biography" link points at the open CONFIRM mark.
+  const bioLabel = f.bio_label || "View Biography ›";
+  // A person without a biography links to the placeholder address when the block has one (in the mockups, the open CONFIRM mark).
   const bioHref = (it: (typeof block.items)[number]) => {
     const url = it.bio_url ?? f.bio_placeholder_url;
     if (!url) return undefined;
@@ -38,10 +39,18 @@ export function StaffGrid({ block, ctx }: BlockProps<"staff-grid">) {
                     <div className="who">
                       <p className="name">{inline(it.name, ctx, `n${gi}-${i}`)}</p>
                       <p className="role">{inline(it.role, ctx, `r${gi}-${i}`)}</p>
-                      {href && (
-                        <a className="staff-bio-link" href={href}>
-                          View Biography ›
-                        </a>
+                      {it.bio ? (
+                        // A biography opens in place: a native disclosure, no script (block inventory, staff-grid).
+                        <details className="staff-bio">
+                          <summary>{bioLabel}</summary>
+                          <div className="bio-text">{md(it.bio, ctx)}</div>
+                        </details>
+                      ) : (
+                        href && (
+                          <a className="staff-bio-link" href={href}>
+                            {bioLabel}
+                          </a>
+                        )
                       )}
                     </div>
                   </li>

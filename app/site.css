@@ -705,6 +705,11 @@ main:not(:has(> .b-closing-band:last-child)) + .site-footer { border-top: var(--
 .staff-bio summary, .staff-bio-link { display: inline-block; cursor: pointer; list-style: none; font: 600 var(--fs-sm)/1.3 var(--font-ui); letter-spacing: .02em; color: var(--brand-blue); text-decoration: underline; text-underline-offset: .2em; }
 .staff-bio summary::-webkit-details-marker { display: none; }
 .staff-bio .bio-text { margin-top: .6rem; font-size: 1rem; line-height: 1.65; }
+/* An open biography takes the whole row, the photograph beside the text, so it reads at a comfortable measure. */
+.staff-card:has(.staff-bio[open]) { grid-column: 1 / -1; }
+.staff-card:has(> img):has(.staff-bio[open]) { display: grid; grid-template-columns: minmax(160px, 260px) minmax(0, 1fr); column-gap: clamp(.5rem, 2vw, 1.5rem); align-items: start; }
+.staff-card:has(.staff-bio[open]) .bio-text { max-width: var(--measure); }
+@media (max-width: 640px) { .staff-card:has(> img):has(.staff-bio[open]) { display: flex; } }
 @media (max-width: 480px) {  /* phones: two cards to a row */
   .staff { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .85rem; }
   .staff-card .who { padding: .75rem .8rem .9rem; }
@@ -714,6 +719,8 @@ main:not(:has(> .b-closing-band:last-child)) + .site-footer { border-top: var(--
 .entries { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; list-style: none; margin: 0; padding: 0; }
 .entry { display: flex; flex-direction: column; height: 100%; background: var(--ivory); border: 1px solid var(--stone); border-top: 3px solid var(--brand-blue); border-radius: 0 0 var(--radius-card) var(--radius-card); overflow: hidden; }
 .entry img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; }
+main img.md-img { width: auto; max-width: 100%; height: auto; aspect-ratio: auto; object-fit: contain; margin-block: 1.25rem; border-radius: var(--radius-card); }   /* an image written into a text field */
+.entry img.whole { aspect-ratio: auto; height: auto; max-height: 34rem; object-fit: contain; }   /* photo_whole: the whole image, uncropped */
 .entry .entry-body { padding: 1.25rem 1.35rem 1.5rem; display: flex; flex-direction: column; flex: 1; }
 .entry .meta { font: 600 var(--fs-xs)/1.3 var(--font-ui); letter-spacing: .06em; text-transform: uppercase; color: var(--label); margin-bottom: .5rem; font-variant-numeric: lining-nums; }
 .entry h3 { font: 500 var(--fs-h3)/1.3 var(--font-body); color: var(--dhb); margin-bottom: .5rem; }

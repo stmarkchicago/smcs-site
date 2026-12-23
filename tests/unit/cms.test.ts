@@ -8,7 +8,8 @@ import { LocalMediaStore, mediaPathFor, processImage, setMediaStore } from "~/cm
 import { findConfirms } from "~/cms/confirms";
 import { resolveBlock } from "~/cms/resolve";
 import { readFields, readItems } from "~/cms/forms";
-import { CmsError, emptyBlock, insertBlock, moveBlock, publishPage, saveRecord, validateBlock } from "~/cms/service";
+import { CmsError, createPage, emptyBlock, insertBlock, mediaUsage, moveBlock, publishPage, saveRecord, validateBlock } from "~/cms/service";
+import { DEFAULT_TYPES, withBuiltInFields } from "~/cms/objects";
 import { roleFor } from "~/cms/auth.server";
 import type { CmsUser, PageDoc } from "~/cms/types";
 import type { Page } from "~/lib/types";
@@ -96,6 +97,68 @@ describe("collections", () => {
   });
   it("rejects a record missing a required field", async () => {
     await expect(saveRecord(user, "staff", null, { role: "r" })).rejects.toBeInstanceOf(CmsError);
+  });
+  it("carries a biography into the staff card, and drops a field that is emptied on a later save", async () => {
+    const a = await saveRecord(user, "staff", null, { name: "A", role: "r", bio: "Her story.", photo: "images/a.jpg" });
+    const none = { news: [], events: [], voices: [], testimonials: [] };
+    const bound = (records: typeof a[]) => resolveBlock({ type: "staff-grid", fields: { source: "staff" }, items: [] } as never, { staff: records, ...none }).items![0];
+    expect(bound([a])).toEqual({ name: "A", role: "r", photo: "images/a.jpg", bio: "Her story." });
+    const b = await saveRecord(user, "staff", a.id, { name: "A", role: "r" });
+    expect(b.id).toBe(a.id);
+    expect(b.order).toBe(a.order);
+    expect(bound([b])).toEqual({ name: "A", role: "r" });
+  });
+});
+
+describe("content types", () => {
+  it("gives a stored built-in type the fields a newer build defines, in place, and changes nothing else", () => {
+    const news = DEFAULT_TYPES.find((t) => t.name === "news")!;
+    const stored = { ...news, label: "Our News", fields: [...news.fields.filter((f) => f.name !== "photo_whole"), { name: "extra", type: "text" as const }] };
+    const custom = { ...news, id: "clubs", name: "clubs", builtIn: false, fields: [{ name: "title", type: "text" as const }] };
+    const [merged, untouched] = withBuiltInFields([stored, custom]);
+    const names = merged.fields.map((f) => f.name);
+    expect(names.indexOf("photo_whole")).toBe(names.indexOf("photo") + 1);
+    expect(names).toHaveLength(news.fields.length + 1);
+    expect(names.at(-1)).toBe("extra");
+    expect(merged.label).toBe("Our News");
+    expect(untouched).toBe(custom);
+    expect(withBuiltInFields([news])[0]).toBe(news);
+  });
+});
+
+describe("new pages", () => {
+  it("creates a draft that opens with the page hero and is not published", async () => {
+    await seedPage([prose("one")]);
+    const slug = await createPage(user, { title: " Spring Gala ", path: "Community/Gala/", section: "Community", description: "An evening." });
+    expect(slug).toBe("gala");
+    const doc = (await repo.getPage("gala"))!;
+    expect(doc.published).toBeNull();
+    expect(doc.draft).toMatchObject({ slug: "gala", path: "/community/gala", section: "Community", title: "Spring Gala", description: "An evening.", headerStyle: "bar" });
+    expect(doc.draft.blocks).toHaveLength(1);
+    expect(doc.draft.blocks[0]).toMatchObject({ type: "hero-page", fields: { title: "Spring Gala" } });
+    expect((await repo.listAudit(1))[0]).toMatchObject({ action: "page.create", target: "gala", detail: "/community/gala" });
+    // a second page whose last word is taken is named by its whole address
+    expect(await createPage(user, { title: "Parish Gala", path: "/parish/gala" })).toBe("parish-gala");
+  });
+  it("refuses an address that is malformed, reserved, taken or redirected", async () => {
+    await seedPage([prose("one")]);
+    await repo.saveSettings({ redirects: [{ from: "/old", to: "/p" }] } as never);
+    const issues = async (path: string, title = "T") => createPage(user, { title, path }).then(() => [], (e: CmsError) => e.issues);
+    expect(await issues("/Not Valid!")).toEqual(["address: lower-case letters, digits and hyphens, like /community/gala"]);
+    expect(await issues("/admin/pages")).toEqual(["address: /admin/pages belongs to the site itself"]);
+    expect(await issues("/p")).toEqual(["address: a page already answers at /p"]);
+    expect(await issues("/old")).toEqual(["address: a redirect from /old exists (Site settings → Permanent redirects); remove it first"]);
+    expect(await issues("/fine", " ")).toEqual(["title: required"]);
+    expect(await repo.listPages()).toHaveLength(1);
+  });
+});
+
+describe("image use", () => {
+  it("finds an image in a field and an image written into a text", async () => {
+    await seedPage([prose("See ![a class](/images/in-text.jpg)."), { type: "hero-page", fields: { title: "T", photo: "images/hero.jpg" }, items: [] } as never]);
+    expect(await mediaUsage("images/in-text.jpg")).toEqual(["page p (draft)"]);
+    expect(await mediaUsage("images/hero.jpg")).toEqual(["page p (draft)"]);
+    expect(await mediaUsage("images/unused.jpg")).toEqual([]);
   });
 });
 

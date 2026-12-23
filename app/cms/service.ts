@@ -44,6 +44,38 @@ export async function savePageDraft(user: CmsUser, slug: string, draft: Page, ac
   await audit(user, action, slug, detail);
 }
 
+/** Addresses the application itself answers; a page cannot take one. */
+const RESERVED = /^\/(admin|preview|api|images|videos|fonts|assets|healthz|sitemap\.xml|robots\.txt)(\/|$)/;
+
+/**
+ * A new page: a draft that opens with the page hero, not published. Its address is lower-case words
+ * joined by hyphens (/community/gala); the last word is the page's name in the CMS.
+ */
+export async function createPage(user: CmsUser, input: { title: string; path: string; section?: string; description?: string }): Promise<string> {
+  const repo = await getRepository();
+  const title = input.title.trim();
+  const path = ("/" + input.path.trim().toLowerCase()).replace(/\/{2,}/g, "/").replace(/\/$/, "");
+  const issues: string[] = [];
+  if (!title) issues.push("title: required");
+  if (!/^(\/[a-z0-9]+(-[a-z0-9]+)*)+$/.test(path)) issues.push("address: lower-case letters, digits and hyphens, like /community/gala");
+  else if (RESERVED.test(path)) issues.push(`address: ${path} belongs to the site itself`);
+  const pages = await repo.listPages();
+  if (pages.some((p) => p.draft.path === path || p.published?.path === path)) issues.push(`address: a page already answers at ${path}`);
+  const settings = await repo.getSettings();
+  if (settings?.redirects.some((r) => r.from === path)) issues.push(`address: a redirect from ${path} exists (Site settings → Permanent redirects); remove it first`);
+  if (issues.length) throw new CmsError("The page was not created", issues);
+  const words = path.slice(1).split("/");
+  const taken = new Set(pages.map((p) => p.id));
+  const slug = [words[words.length - 1], words.join("-")].find((s) => !taken.has(s));
+  if (!slug) throw new CmsError("The page was not created", [`address: another page is already named ${words[words.length - 1]}`]);
+  const hero = emptyBlock("hero-page");
+  (hero.fields as Record<string, unknown>).title = title;
+  const draft: Page = { slug, path, section: (input.section ?? "").trim(), title, description: (input.description ?? "").trim(), scriptureNotice: "", headerStyle: "bar", blocks: [hero] };
+  await repo.savePage({ id: slug, draft, published: null, draftUpdatedAt: new Date().toISOString(), draftUpdatedBy: user.email, publishedAt: null, publishedBy: null });
+  await audit(user, "page.create", slug, path);
+  return slug;
+}
+
 export function validateBlock(candidate: unknown): { ok: true; block: Block } | { ok: false; issues: string[] } {
   const r = BlockSchema.safeParse(candidate);
   if (r.success) return { ok: true, block: r.data };
@@ -162,8 +194,12 @@ export async function saveRecord(user: CmsUser, collection: CollectionName, id: 
   if (!r.success) throw new CmsError("The record has errors", r.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`));
   const existing = id ? await repo.getRecord(collection, id) : null;
   const all = await repo.listRecords(collection);
+  // The record keeps what the CMS itself holds on it; every field of the type comes from the form, so a field
+  // emptied there leaves the record (a biography or a photograph can be taken away again).
+  const kept: Record<string, unknown> = { ...(existing ?? {}) };
+  for (const f of type.fields) delete kept[f.name];
   const record: CollectionRecord = {
-    ...(existing ?? {}),
+    ...kept,
     ...(r.data as Record<string, unknown>),
     id: existing?.id ?? id ?? randomUUID(),
     collection,
@@ -330,7 +366,9 @@ export async function updateMedia(user: CmsUser, id: string, patch: Partial<Pick
 export async function mediaUsage(id: string): Promise<string[]> {
   const repo = await getRepository();
   const uses: string[] = [];
-  const mentions = (v: unknown): boolean => (typeof v === "string" ? v === id : !!v && typeof v === "object" && Object.values(v).some(mentions));
+  // a field that holds the path, or a text that shows the image: ![alt](images/name.jpg)
+  const mentions = (v: unknown): boolean =>
+    typeof v === "string" ? v === id || v.includes(`](${id})`) || v.includes(`](/${id})`) : !!v && typeof v === "object" && Object.values(v).some(mentions);
   for (const p of await repo.listPages()) {
     if (mentions(p.draft.blocks)) uses.push(`page ${p.id} (draft)`);
     if (p.published && mentions(p.published.blocks)) uses.push(`page ${p.id} (published)`);

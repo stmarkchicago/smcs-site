@@ -155,7 +155,7 @@ export const DEFAULT_TYPES: ObjectType[] = [
     titleField: "title",
     builtIn: true,
     description: "Posts: title, excerpt, body, author, category (including Monthly Highlights), thumbnail, date, web address, featured flag.",
-    fields: entryFields(["School Life", "Academics", "Parish & Faith", "Community", "Monthly Highlights", "Announcements"], [text("author"), img("photo"), text("alt"), text("caption"), flag("featured")]),
+    fields: entryFields(["School Life", "Academics", "Parish & Faith", "Community", "Monthly Highlights", "Announcements"], [text("author"), img("photo"), flag("photo_whole", { label: "Show the whole photograph (do not crop it to the frame)" }), text("alt"), text("caption"), flag("featured")]),
   },
   {
     id: "events",
@@ -177,7 +177,7 @@ export const DEFAULT_TYPES: ObjectType[] = [
     titleField: "title",
     builtIn: true,
     description: "Entries: title, author, author title, author photograph, category, body, date, featured.",
-    fields: entryFields(["Theology & Education", "Classroom Reflections", "Classical Education", "Orthodox Life", "School Leadership"], [text("author"), text("author_title"), img("author_photo"), img("photo"), text("alt"), text("caption"), flag("featured")]),
+    fields: entryFields(["Theology & Education", "Classroom Reflections", "Classical Education", "Orthodox Life", "School Leadership"], [text("author"), text("author_title"), img("author_photo"), img("photo"), flag("photo_whole", { label: "Show the whole photograph (do not crop it to the frame)" }), text("alt"), text("caption"), flag("featured")]),
   },
   {
     id: "staff",
@@ -291,9 +291,29 @@ export function validateType(type: ObjectType, previous?: ObjectType): string[] 
   return issues;
 }
 
+/**
+ * The stored built-in types with the fields a newer build has added to their defaults. The types are
+ * seeded once and then belong to the repository, so a field added in code would otherwise never reach
+ * a site that is already seeded. Nothing stored is changed, renamed or removed; a missing field goes in
+ * after the field it follows in the defaults.
+ */
+export function withBuiltInFields(stored: ObjectType[]): ObjectType[] {
+  return stored.map((t) => {
+    const def = t.builtIn ? DEFAULT_TYPES.find((d) => d.name === t.name) : undefined;
+    if (!def || def.fields.every((f) => t.fields.some((x) => x.name === f.name))) return t;
+    const fields = [...t.fields];
+    def.fields.forEach((f, i) => {
+      if (fields.some((x) => x.name === f.name)) return;
+      const after = fields.findIndex((x) => x.name === def.fields[i - 1]?.name);
+      fields.splice(after < 0 ? fields.length : after + 1, 0, f);
+    });
+    return { ...t, fields };
+  });
+}
+
 /** Every type, from the repository, with the defaults as a fallback before the first seed. */
 export async function getTypes(repo: ContentRepository): Promise<ObjectType[]> {
-  const stored = await repo.listTypes();
+  const stored = withBuiltInFields(await repo.listTypes());
   if (stored.length) return stored.sort((a, b) => (a.kind === b.kind ? a.label.localeCompare(b.label) : a.kind === "singleton" ? -1 : 1));
   return DEFAULT_TYPES;
 }

@@ -1,7 +1,9 @@
+import { Form, redirect } from "react-router";
 import type { Route } from "./+types/admin._index";
 import { requireUser } from "~/cms/auth.server";
 import { getRepository } from "~/cms/repository";
 import { findConfirms } from "~/cms/confirms";
+import { CmsError, createPage } from "~/cms/service";
 
 export async function loader({ request }: Route.LoaderArgs) {
   await requireUser(request);
@@ -18,15 +20,30 @@ export async function loader({ request }: Route.LoaderArgs) {
     updatedBy: p.draftUpdatedBy,
   }));
   const audit = await repo.listAudit(8);
-  return { rows, audit };
+  const sections = [...new Set(pages.map((p) => p.draft.section).filter(Boolean))].sort();
+  return { rows, audit, sections };
+}
+
+/** Add a page: a draft with the page hero, opened in the page editor. */
+export async function action({ request }: Route.ActionArgs) {
+  const user = await requireUser(request);
+  const form = await request.formData();
+  const input = { title: String(form.get("title") ?? ""), path: String(form.get("path") ?? ""), section: String(form.get("section") ?? ""), description: String(form.get("description") ?? "") };
+  try {
+    const slug = await createPage(user, input);
+    return redirect(`/admin/pages/${slug}?message=${encodeURIComponent("Page created as a draft. Add its blocks, then publish it.")}`);
+  } catch (e) {
+    if (e instanceof CmsError) return { error: e.message, issues: e.issues, input };
+    throw e;
+  }
 }
 
 export function meta() {
   return [{ title: "Dashboard - St. Mark CMS" }];
 }
 
-export default function Dashboard({ loaderData }: Route.ComponentProps) {
-  const { rows, audit } = loaderData;
+export default function Dashboard({ loaderData, actionData }: Route.ComponentProps) {
+  const { rows, audit, sections } = loaderData;
   const unpublished = rows.filter((r) => !r.published).length;
   const changed = rows.filter((r) => r.changed).length;
   const confirms = rows.reduce((n, r) => n + r.confirms, 0);
@@ -68,6 +85,54 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
           ))}
         </tbody>
       </table>
+      <h2 id="add-a-page">Add a page</h2>
+      <p className="lede">
+        The page starts as a draft with its title band; it is not on the site until you publish it. To put it in a menu, an administrator adds its address under
+        Site settings → Menus.
+      </p>
+      {actionData?.error && (
+        <div className="notice error">
+          {actionData.error}
+          {actionData.issues?.length ? (
+            <ul>
+              {actionData.issues.map((i: string) => (
+                <li key={i}>{i}</li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+      )}
+      <Form method="post">
+        <div className="field">
+          <label htmlFor="new-title">
+            Title<span className="req"> *</span>
+          </label>
+          <input type="text" id="new-title" name="title" defaultValue={actionData?.input.title} required />
+        </div>
+        <div className="field">
+          <label htmlFor="new-path">
+            Address<span className="req"> *</span>
+          </label>
+          <input type="text" id="new-path" name="path" defaultValue={actionData?.input.path} placeholder="/community/gala" required />
+          <small>Lower-case words joined by hyphens, starting with /</small>
+        </div>
+        <div className="field">
+          <label htmlFor="new-section">Section (shown in the breadcrumb)</label>
+          <select id="new-section" name="section" defaultValue={actionData?.input.section ?? ""}>
+            <option value="">(none)</option>
+            {sections.map((s) => (
+              <option value={s} key={s}>
+                {s}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="field">
+          <label htmlFor="new-description">Description (the search-engine description)</label>
+          <textarea id="new-description" name="description" rows={2} defaultValue={actionData?.input.description} />
+        </div>
+        <button className="primary">Add the page</button>
+      </Form>
       <h2>Recent changes</h2>
       <table>
         <tbody>

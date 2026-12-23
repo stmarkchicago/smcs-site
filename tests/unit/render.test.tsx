@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createCtx, inline, md } from "~/lib/render";
+import { renderBlock } from "~/blocks";
 import { parseContentFile, flag } from "../../tools/lib/content-parser";
 import settings from "../../tools/seed/settings.json" with { type: "json" };
 
@@ -45,8 +46,31 @@ describe("paragraph markup", () => {
   it("renders a lone quotation as a plain blockquote", () => {
     expect(html(md("> *Quote* - Someone", ctx()))).toBe("<blockquote><p><em>Quote</em> - Someone</p></blockquote>");
   });
+  it("renders an image written into the text, with its size from the library", () => {
+    const c = createCtx({ settings, images: { "images/a.jpg": { width: 800, height: 600 } }, showCaptions: false, path: "/", page: { title: "Test", section: "" } });
+    expect(html(md("Before.\n\n![A classroom](/images/a.jpg)\n\nSee [this](/x).", c))).toBe(
+      '<p>Before.</p><p><img class="md-img" src="/images/a.jpg" alt="A classroom" width="800" height="600" loading="lazy"/></p><p>See <a href="/x">this</a>.</p>',
+    );
+    expect(html(inline("![](images/a.jpg)", c))).toBe('<img class="md-img" src="/images/a.jpg" alt="" width="800" height="600" loading="lazy"/>');
+  });
   it("renders the cross ornament", () => {
     expect(html(md("[cross: gold]", ctx()))).toContain('<div class="cross-ornament cross-gold">');
+  });
+});
+
+describe("blocks", () => {
+  it("opens a biography in place and links a person without one to the placeholder address", () => {
+    const block = { type: "staff-grid", fields: { bio_placeholder_url: "/about" }, items: [{ name: "A", role: "r", bio: "One.\n\nTwo." }, { name: "B", role: "r" }] };
+    const out = html(renderBlock(block as never, 1, ctx(), []));
+    expect(out).toContain('<details class="staff-bio"><summary>View Biography ›</summary><div class="bio-text"><p>One.</p><p>Two.</p></div></details>');
+    expect(out).toContain('<a class="staff-bio-link" href="/about">View Biography ›</a>');
+    expect(out.match(/staff-bio-link/g)).toHaveLength(1);
+  });
+  it("shows an entry's whole photograph when asked, and crops it to the frame otherwise", () => {
+    const item = { title: "T", body: "b", photo: "images/a.jpg", alt: "a" };
+    const block = { type: "card-list", fields: { heading: "H" }, items: [item, { ...item, photo_whole: true }] };
+    const out = html(renderBlock(block as never, 1, ctx(), []));
+    expect(out.match(/<img [^>]*>/g)).toEqual(['<img src="/images/a.jpg" alt="a" loading="lazy"/>', '<img class="whole" src="/images/a.jpg" alt="a" loading="lazy"/>']);
   });
 });
 
