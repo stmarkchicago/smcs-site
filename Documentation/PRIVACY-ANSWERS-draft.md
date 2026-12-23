@@ -1,6 +1,8 @@
 # The five privacy facts: IT's answers for Fr. Theo (draft)
 
-Punch list §7 asks IT for five facts; each completes a passage of the Privacy Policy. The answers below follow from how the production site is built (`server.js`, `app/analytics.server.ts`, `infra/main.bicep`). They become final when the resources are deployed as written; anything changed at deployment changes the answer.
+Punch list §7 asks IT for five facts; each completes a passage of the Privacy Policy. The answers below follow from how the production site is built (`server.js`, `app/analytics.server.ts`, `infra/main.bicep`).
+
+Checked against the deployed site on 22 December 2026: Application Insights `stmark-insights` holds its records for 90 days with the device address masked, the Log Analytics workspace `stmark-logs` for 90 days; the 2,492 page views stored in the previous three weeks all carry the device address 0.0.0.0 and no visitor or session identifier; a public page sets no cookie. Answer 4 was rewritten that day to say what is in fact recorded, which is less than the first draft said.
 
 ## 1. The analytics tool (Ref. 60)
 
@@ -24,9 +26,9 @@ Passage: "This site does not set cookies."
 
 ## 4. What the host records (Ref. 63)
 
-Azure Container Apps and Application Insights keep, for each request: the address asked for, the time, the result (for example 200 or 404), how long it took, the browser's name and version as the browser reports it, and the device's address masked to 0.0.0.0. Errors in the site's own code are recorded with their messages. No form contents pass through the site (the forms are on FACTS).
+For each page it serves, the site records the address of the page and the time (the page view of answer 1), and nothing about who asked for it: no device address, no browser name, no identifier. The two click events are recorded the same way, with the page they came from. An error in the site's own code is recorded with its message and the address that was asked for. The server's own health figures (memory, processor) are recorded. No form contents pass through the site (the forms are on FACTS). Microsoft, as the operator of the platform, keeps its own infrastructure records under its own terms; the school does not hold them.
 
-Passage: "Like most websites, the site's host keeps brief technical records, such as the address asked for, the time, and the kind of browser used, to keep the site working and secure. The address of the device is masked before it is stored."
+Passage: "Like most websites, the site's host keeps brief technical records, such as the address of the page asked for and the time, to keep the site working and secure. The address of your device is not kept with them."
 
 ## 5. Retention (Ref. 62)
 
