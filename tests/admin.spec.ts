@@ -119,6 +119,31 @@ test("the caption switch in the settings shows and hides the provisional caption
   expect(await (await request.get("/")).text()).not.toContain('class="prov"');
 });
 
+test("a save of the settings from a form that went stale is refused", async ({ page, context }) => {
+  await signIn(page);
+  await page.goto("/admin/settings");
+  await page.waitForLoadState("networkidle");
+  // meanwhile, in another tab, a page is put in a menu
+  const other = await context.newPage();
+  await other.goto("/admin/pages/faqs");
+  await other.waitForLoadState("networkidle");
+  await other.locator("#menu-label").fill("Stale form test");
+  await other.getByRole("button", { name: "Add to the menu" }).click();
+  await expect(other.locator(".notice.ok")).toContainText("Added to the");
+  const menu = /Added to the (.+) menu/.exec((await other.locator(".notice.ok").textContent()) ?? "")![1];
+  try {
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.locator(".notice.error")).toContainText("Nothing was saved");
+  } finally {
+    // the entry the stale form would have erased is still there, and comes out again
+    await other.getByRole("button", { name: `Remove from ${menu}` }).click();
+    await expect(other.locator(".notice.ok")).toContainText("Removed from the menu");
+  }
+  await page.goto("/admin/settings");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.locator(".notice.ok")).toContainText("Saved and live");
+});
+
 test("the settings reject a FACTS address that carries a session query", async ({ page }) => {
   await signIn(page);
   await page.goto("/admin/settings");
