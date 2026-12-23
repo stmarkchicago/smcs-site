@@ -31,6 +31,8 @@ test("every Squarespace address redirects permanently to its new page", async ({
     const res = await request.get(from, { maxRedirects: 0 });
     expect(res.status(), from).toBe(301);
     expect(res.headers()["location"], from).toBe(to);
+    // a page can be moved back in the CMS, so a browser keeps a redirect for a minute, not for good
+    expect(res.headers()["cache-control"], from).toBe("public, max-age=60");
   }
 });
 

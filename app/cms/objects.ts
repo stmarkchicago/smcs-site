@@ -42,6 +42,8 @@ export interface ObjectType {
   fields: ObjectField[];
   /** built-in types cannot be deleted */
   builtIn?: boolean;
+  /** the later-added built-in fields this stored type has been offered; one removed since stays removed */
+  offered?: string[];
   updatedAt?: string;
   updatedBy?: string;
 }
@@ -291,19 +293,29 @@ export function validateType(type: ObjectType, previous?: ObjectType): string[] 
   return issues;
 }
 
+/** The fields added to the built-in types' defaults since the first sites were seeded, by type. */
+const ADDED_FIELDS: Record<string, string[]> = { news: ["photo_whole"], voices: ["photo_whole"] };
+
+/** What saveType records as `offered` on a built-in type. */
+export function addedFields(typeName: string): string[] {
+  return ADDED_FIELDS[typeName] ?? [];
+}
+
 /**
- * The stored built-in types with the fields a newer build has added to their defaults. The types are
- * seeded once and then belong to the repository, so a field added in code would otherwise never reach
- * a site that is already seeded. Nothing stored is changed, renamed or removed; a missing field goes in
- * after the field it follows in the defaults.
+ * The stored built-in types with the fields a newer build has added to their defaults (ADDED_FIELDS). The
+ * types are seeded once and then belong to the repository, so a field added in code would otherwise never
+ * reach a site that is already seeded. Only those fields go in, once: a field an administrator has removed
+ * or renamed is not brought back. Nothing stored is changed; a missing field goes in after the field it
+ * follows in the defaults.
  */
 export function withBuiltInFields(stored: ObjectType[]): ObjectType[] {
   return stored.map((t) => {
     const def = t.builtIn ? DEFAULT_TYPES.find((d) => d.name === t.name) : undefined;
-    if (!def || def.fields.every((f) => t.fields.some((x) => x.name === f.name))) return t;
+    const missing = addedFields(t.name).filter((n) => !t.offered?.includes(n) && !t.fields.some((x) => x.name === n));
+    if (!def || !missing.length) return t;
     const fields = [...t.fields];
     def.fields.forEach((f, i) => {
-      if (fields.some((x) => x.name === f.name)) return;
+      if (!missing.includes(f.name)) return;
       const after = fields.findIndex((x) => x.name === def.fields[i - 1]?.name);
       fields.splice(after < 0 ? fields.length : after + 1, 0, f);
     });

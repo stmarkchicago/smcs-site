@@ -11,7 +11,7 @@ What the church's subscription needs, in order. The church's subscription ("Micr
 Item 4 of the request. If the administrator prefers the developer to do it, in the school's tenant, Entra ID → App registrations → New registration:
 
 - Name: St. Mark CMS. Supported account types: this organisation only.
-- Redirect URI (Web): `https://new.stmarkchristian.school/admin/auth/callback` (add `http://localhost:3000/admin/auth/callback` for local use with Entra).
+- Redirect URI (Web): `https://www.stmarkchristian.school/admin/auth/callback`, the address `ENTRA_REDIRECT_URI` holds since the site went live at `www` (add `http://localhost:3000/admin/auth/callback` for local use with Entra).
 - Certificates & secrets → new client secret (note the value: `ENTRA_CLIENT_SECRET`).
 - Token configuration → add the optional claims `email`, `preferred_username`; add the groups claim (security groups) if editors are chosen by group.
 - Who may edit, one of: App roles `Admin` and `Editor` assigned to users under Enterprise applications; or a security group's object id in `ENTRA_EDITOR_GROUP`; or `ENTRA_ALLOW_ALL_USERS=true`. `CMS_ADMINS` (emails) are always administrators.
@@ -22,7 +22,7 @@ Record: tenant id (`ENTRA_TENANT_ID`), application (client) id (`ENTRA_CLIENT_ID
 
 Since 23 December 2026 both are Entra security groups in the church's directory, and nobody is added by changing the app:
 
-- **SMCS Website Editors** (`ENTRA_EDITOR_GROUP`): edits and publishes pages and records.
+- **SMCS Website Editors** (`ENTRA_EDITOR_GROUP`): edits and publishes pages and records; adds a page, moves it, archives it, and puts the page they are editing in a header menu or takes it out (the one part of the menus an editor changes).
 - **SMCS Website Admins** (`ENTRA_ADMIN_GROUP`): also Site settings (the menus, the footer, the contact details, the redirects, the site's address), the content types, and publishing over open CONFIRM marks.
 
 To add an administrator, an owner of SMCS Website Admins adds the person as a member (Entra ID → Groups → SMCS Website Admins → Members); the person then signs out of the CMS and in again, because the role is decided at sign-in. An owner of a group is not a member of it. `CMS_ADMINS` stays as a fallback list of sign-in names that are administrators whatever the groups say.

@@ -22,7 +22,9 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     value = record;
   }
   const media = (await repo.listMedia()).map((m) => m.id).sort();
-  return { type, value, media, isNew: params.id === "new", message: new URL(request.url).searchParams.get("message") };
+  // When the site settings were last changed: the form sends it back, and a save from a stale form is refused.
+  const opened = type.name === "site" ? ((await repo.getSettings())?.updatedAt ?? "") : undefined;
+  return { type, value, media, opened, isNew: params.id === "new", message: new URL(request.url).searchParams.get("message") };
 }
 
 export async function action({ request, params }: Route.ActionArgs) {
@@ -34,23 +36,24 @@ export async function action({ request, params }: Route.ActionArgs) {
   const form = await request.formData();
   const value = readFields(form, "f.", type.fields);
   const intent = String(form.get("intent") ?? "save");
+  const opened = form.has("opened") ? String(form.get("opened")) : undefined;
   const here = `/admin/objects/${type.name}/${params.id}`;
   try {
     const arrayIntent = parseArrayIntent(intent);
     if (arrayIntent) {
       // A repeated group changed shape: keep what was typed, save nothing, redraw the form.
       applyArrayIntent(value, arrayIntent, type.fields, "f.");
-      return { value, notice: "Row added or moved; save when done." };
+      return { value, opened, notice: "Row added or moved; save when done." };
     }
     if (type.kind === "singleton") {
-      await saveSingleton(user, type.name, value);
+      await saveSingleton(user, type.name, value, opened);
       return redirect(here + "?message=Saved+and+live.");
     }
     const saved = await saveRecord(user, type.name, params.id === "new" ? null : params.id, value);
     const title = String(saved[type.titleField ?? "id"] ?? saved.id);
     return redirect(`/admin/objects/${type.name}?message=${encodeURIComponent(`${type.singular} "${title}" saved and live.`)}`);
   } catch (e) {
-    if (e instanceof CmsError) return { value, error: e.message, issues: e.issues };
+    if (e instanceof CmsError) return { value, opened, error: e.message, issues: e.issues };
     throw e;
   }
 }
@@ -63,6 +66,8 @@ export default function ObjectEditor({ loaderData, actionData }: Route.Component
   const { type, media, isNew, message } = loaderData;
   const value = (actionData?.value ?? loaderData.value) as Record<string, unknown>;
   const singleton = type.kind === "singleton";
+  // The form keeps the moment it was first drawn, through a row added or an error, not the moment of the last redraw.
+  const opened = actionData?.opened ?? loaderData.opened;
   return (
     <>
       {!singleton && (
@@ -93,6 +98,7 @@ export default function ObjectEditor({ loaderData, actionData }: Route.Component
         {type.fields.map((f) => (
           <Field spec={f} value={value[f.name]} name={`f.${f.name}`} mediaIds={media} key={f.name} />
         ))}
+        {opened !== undefined && <input type="hidden" name="opened" value={opened} />}
         <button className="primary" name="intent" value="save" style={{ marginTop: "1.5rem" }}>
           Save
         </button>

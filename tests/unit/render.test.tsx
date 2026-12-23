@@ -43,6 +43,15 @@ describe("CONFIRM marks on the public site", () => {
     expect(html(renderBlock(block as never, 1, ctx(false), []))).not.toContain("staff-bio-link");
     expect(html(renderBlock(block as never, 1, ctx(), []))).toContain('<a class="staff-bio-link" href="#confirm-1">View Biography ›</a>');
   });
+  it("draws no empty introduction and no empty biography where the text is only a mark", () => {
+    const block = { type: "staff-grid", fields: { intro: "[[CONFIRM: an introduction]]" }, items: [{ name: "A", role: "r", bio: "[[CONFIRM: a biography]]" }] };
+    const hidden = html(renderBlock(block as never, 1, ctx(false), []));
+    expect(hidden).not.toContain("section-head");
+    expect(hidden).not.toContain("<details");
+    const shown = html(renderBlock(block as never, 1, ctx(), []));
+    expect(shown).toContain('<div class="intro">');
+    expect(shown).toContain('<details class="staff-bio">');
+  });
 });
 
 describe("paragraph markup", () => {

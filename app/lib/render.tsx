@@ -113,7 +113,7 @@ export function linkHref(url: string | undefined, ctx: RenderCtx): string | unde
 }
 
 /** True when a text is nothing but CONFIRM marks that this page does not show. */
-function onlyHiddenMarks(text: string, ctx: RenderCtx): boolean {
+export function onlyHiddenMarks(text: string, ctx: RenderCtx): boolean {
   return !ctx.showConfirms && /\[\[CONFIRM:/.test(text) && text.replace(/\[\[CONFIRM:[^\]]*\]\]/g, "").trim() === "";
 }
 
@@ -334,7 +334,9 @@ export function SectionHead(props: {
   reveal?: boolean;
   className?: string;
 }) {
-  if (!props.eyebrow && !props.heading && !props.intro) return null;
+  // An introduction that is only a hidden CONFIRM mark draws nothing, so it leaves no empty frame either.
+  const intro = props.intro && !onlyHiddenMarks(props.intro, props.ctx) ? props.intro : undefined;
+  if (!props.eyebrow && !props.heading && !intro) return null;
   return (
     <div className={cx("section-head", props.className)} data-reveal={props.reveal ? "" : undefined}>
       {props.eyebrow && <p className="eyebrow">{inline(props.eyebrow, props.ctx, "eb")}</p>}
@@ -343,7 +345,7 @@ export function SectionHead(props: {
           {inline(props.heading, props.ctx, "h")}
         </h2>
       )}
-      {props.intro && <div className="intro">{md(props.intro, props.ctx)}</div>}
+      {intro && <div className="intro">{md(intro, props.ctx)}</div>}
     </div>
   );
 }

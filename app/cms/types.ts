@@ -19,6 +19,8 @@ export interface PageDoc {
   publishedBy: string | null;
   /** An archived page is unpublished and kept out of the Dashboard's list until it is restored. */
   archived?: boolean;
+  /** The address the page last answered at, kept while it is unpublished or archived; publishing redirects from it if the page has moved. */
+  lastPath?: string;
 }
 
 /** The name of a collection type (news, events, voices, staff, testimonials, or one an administrator adds). */

@@ -1,5 +1,5 @@
 import type { BlockProps } from "./index";
-import { Img, bgClass, cx, inline, linkHref, md } from "~/lib/render";
+import { Img, bgClass, cx, inline, linkHref, md, onlyHiddenMarks } from "~/lib/render";
 
 /** Staff cards grouped by role: photograph, name, title and "View Biography ›". */
 export function StaffGrid({ block, ctx }: BlockProps<"staff-grid">) {
@@ -13,14 +13,17 @@ export function StaffGrid({ block, ctx }: BlockProps<"staff-grid">) {
   }
   const bioLabel = f.bio_label || "View Biography ›";
   // A person without a biography links to the placeholder address when the block has one (in the mockups, the open CONFIRM mark).
+  // Text that is only a hidden CONFIRM mark draws nothing: no empty introduction, no biography that opens on nothing.
+  const shown = (text: string | undefined) => (text && !onlyHiddenMarks(text, ctx) ? text : undefined);
+  const intro = shown(f.intro);
   const bioHref = (it: (typeof block.items)[number]) => linkHref(it.bio_url ?? f.bio_placeholder_url, ctx);
   return (
     <section className={cx("b-staff-grid section", bgClass(f.background))} id={f.id || undefined}>
       <div className="wrap">
-        {(f.heading || f.intro) && (
+        {(f.heading || intro) && (
           <div className="section-head section-intro">
             {f.heading && <h2 className="h2">{inline(f.heading, ctx, "h")}</h2>}
-            {f.intro && <div className="intro">{md(f.intro, ctx)}</div>}
+            {intro && <div className="intro">{md(intro, ctx)}</div>}
           </div>
         )}
         {groups.map((g, gi) => (
@@ -29,17 +32,18 @@ export function StaffGrid({ block, ctx }: BlockProps<"staff-grid">) {
             <ul className="staff">
               {g.items.map((it, i) => {
                 const href = bioHref(it);
+                const bio = shown(it.bio);
                 return (
                   <li className="staff-card" key={i}>
                     {it.photo && <Img src={it.photo} alt={it.alt ?? `Portrait of ${it.name}.`} ctx={ctx} lazy />}
                     <div className="who">
                       <p className="name">{inline(it.name, ctx, `n${gi}-${i}`)}</p>
                       <p className="role">{inline(it.role, ctx, `r${gi}-${i}`)}</p>
-                      {it.bio ? (
+                      {bio ? (
                         // A biography opens in place: a native disclosure, no script (block inventory, staff-grid).
                         <details className="staff-bio">
                           <summary>{bioLabel}</summary>
-                          <div className="bio-text">{md(it.bio, ctx)}</div>
+                          <div className="bio-text">{md(bio, ctx)}</div>
                         </details>
                       ) : (
                         href && (
