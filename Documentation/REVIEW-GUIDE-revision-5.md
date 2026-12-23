@@ -50,6 +50,10 @@ FACTS sends `X-Frame-Options: SAMEORIGIN` with its inquiry form, which tells eve
 
 Emptying a field on a record (a biography, a photograph) and saving left the old value in place: `saveRecord` kept every field the form no longer sent. It now replaces the type's fields with what the form holds.
 
+## 6a. CONFIRM marks never show on the deployed site
+
+A `[[CONFIRM: …]]` mark reads as an error to a parent. The public pages now leave the marks out: a mark inside a line is dropped, a paragraph, heading or list item that is only a mark is dropped whole, and a link or button whose address is still a mark is not drawn. The marks stay in the content, on the CMS's CONFIRM list and in the draft preview, where editors need them. The build's own checks compare the pages with the mockups, which show the marks, so the test server sets `SHOW_CONFIRM_MARKS=true` (`tools/serve.sh`, `playwright.config.ts`); the deployed app does not set it. `app/lib/render.tsx` (`showConfirms`, `linkHref`).
+
 ## 7. The deployment configuration
 
 `infra/main.bicepparam` and `infra/main.bicep`: `siteUrl` is `https://www.stmarkchristian.school`, and the three bound domains with their managed certificates are listed in `customDomains`. Without the second part, the next run of the Bicep template would have unbound the domains. A dry run on 22 December 2026 (`az deployment group what-if`) shows no change to the app's domains, `SITE_URL` or `ENTRA_REDIRECT_URI`. The routine deployment (the workflow on a push) only replaces the image and never touched these.

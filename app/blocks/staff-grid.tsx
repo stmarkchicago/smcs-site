@@ -1,5 +1,5 @@
 import type { BlockProps } from "./index";
-import { Img, bgClass, cx, inline, isConfirm, md } from "~/lib/render";
+import { Img, bgClass, cx, inline, linkHref, md } from "~/lib/render";
 
 /** Staff cards grouped by role: photograph, name, title and "View Biography ›". */
 export function StaffGrid({ block, ctx }: BlockProps<"staff-grid">) {
@@ -13,11 +13,7 @@ export function StaffGrid({ block, ctx }: BlockProps<"staff-grid">) {
   }
   const bioLabel = f.bio_label || "View Biography ›";
   // A person without a biography links to the placeholder address when the block has one (in the mockups, the open CONFIRM mark).
-  const bioHref = (it: (typeof block.items)[number]) => {
-    const url = it.bio_url ?? f.bio_placeholder_url;
-    if (!url) return undefined;
-    return isConfirm(url) ? `#confirm-${ctx.confirm(url.trim())}` : url;
-  };
+  const bioHref = (it: (typeof block.items)[number]) => linkHref(it.bio_url ?? f.bio_placeholder_url, ctx);
   return (
     <section className={cx("b-staff-grid section", bgClass(f.background))} id={f.id || undefined}>
       <div className="wrap">

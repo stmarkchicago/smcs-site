@@ -35,7 +35,7 @@ export async function action({ request }: Route.ActionArgs) {
   const draft = structuredClone(doc.draft);
   draft.blocks[index] = (parsed.success ? parsed.data : candidate) as Block;
   const page = resolvePage(draft, site.collections);
-  const ctx = createCtx({ settings: site.settings, images: site.images, showCaptions: site.settings.showProvisionalCaptions, path: page.path, page: { title: page.title, section: page.section } });
+  const ctx = createCtx({ settings: site.settings, images: site.images, showCaptions: site.settings.showProvisionalCaptions, showConfirms: true, path: page.path, page: { title: page.title, section: page.section } });
   try {
     // The blocks before this one are rendered first so that the CONFIRM numbering matches the page.
     for (let i = 0; i < index; i++) renderToStaticMarkup(<>{renderBlock(page.blocks[i], i + 1, ctx, page.blocks)}</>);

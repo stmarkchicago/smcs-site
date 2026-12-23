@@ -19,6 +19,9 @@ export interface RenderCtx {
   images: Record<string, { width: number; height: number }>;
   /** Review aids (photograph captions) are shown only when the site setting says so. */
   showCaptions: boolean;
+  /** The open CONFIRM marks are a review aid too: shown in the CMS's draft preview and to the build's checks
+   *  (SHOW_CONFIRM_MARKS=true), never on the deployed public site, where a mark would read as an error. */
+  showConfirms: boolean;
   /** Number of the CONFIRM mark with this text on this page (1-based, shared by equal texts). */
   confirm: (text: string) => number;
   /** The page's address, for aria-current in the menus. */
@@ -70,7 +73,7 @@ export function inline(text: string, ctx: RenderCtx, key = "i"): ReactNode[] {
     if (m.index! > last) out.push(...nowrap(text.slice(last, m.index), `${key}-t${k++}`));
     if (m[1]) {
       const n = ctx.confirm(m[1]);
-      out.push(
+      if (ctx.showConfirms) out.push(
         <span className="confirm" data-confirm={`confirm-${n}`} key={`${key}-c${k++}`}>
           {m[1]}
         </span>,
@@ -98,6 +101,20 @@ export function inline(text: string, ctx: RenderCtx, key = "i"): ReactNode[] {
 /** True when a one-line field holds a CONFIRM mark (used for link fields that are still open). */
 export function isConfirm(text: string | undefined): boolean {
   return !!text && /^\[\[CONFIRM:/.test(text.trim());
+}
+
+/** A link field: its address, or, while it still holds a CONFIRM mark, the mark's anchor where the marks are
+ *  shown and nothing where they are not (the link is then left out). */
+export function linkHref(url: string | undefined, ctx: RenderCtx): string | undefined {
+  if (!url) return undefined;
+  if (!isConfirm(url)) return url;
+  const n = ctx.confirm(url.trim());
+  return ctx.showConfirms ? `#confirm-${n}` : undefined;
+}
+
+/** True when a text is nothing but CONFIRM marks that this page does not show. */
+function onlyHiddenMarks(text: string, ctx: RenderCtx): boolean {
+  return !ctx.showConfirms && /\[\[CONFIRM:/.test(text) && text.replace(/\[\[CONFIRM:[^\]]*\]\]/g, "").trim() === "";
 }
 
 /* ---------- paragraphs ---------- */
@@ -171,6 +188,9 @@ export function md(text: string | undefined, ctx: RenderCtx, opts: MdOptions = {
   for (let i = 0; i < paras.length; i++) {
     const p = paras[i];
     const key = `p${i}`;
+    // A paragraph, heading or list item that is only a mark leaves no empty element behind where marks are hidden.
+    if (p.kind === "ul") p.lines = p.lines.filter((l) => !onlyHiddenMarks(l, ctx));
+    if (p.kind !== "cross" && (p.lines.length === 0 || onlyHiddenMarks(p.lines.join(" "), ctx))) continue;
     switch (p.kind) {
       case "p": {
         const cls = firstP && opts.dropcap ? "dropcap" : undefined;

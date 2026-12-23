@@ -5,8 +5,8 @@ import { renderBlock } from "~/blocks";
 import { parseContentFile, flag } from "../../tools/lib/content-parser";
 import settings from "../../tools/seed/settings.json" with { type: "json" };
 
-const ctx = () =>
-  createCtx({ settings, images: {}, showCaptions: false, path: "/", page: { title: "Test", section: "" } });
+const ctx = (showConfirms = true) =>
+  createCtx({ settings, images: {}, showCaptions: false, showConfirms, path: "/", page: { title: "Test", section: "" } });
 const html = (nodes: React.ReactNode) => renderToStaticMarkup(<>{nodes}</>);
 
 describe("inline marks", () => {
@@ -31,6 +31,20 @@ describe("inline marks", () => {
   });
 });
 
+describe("CONFIRM marks on the public site", () => {
+  it("leaves a mark out of a line, and a paragraph, heading or list item that is only a mark out altogether", () => {
+    const c = ctx(false);
+    expect(html(inline("Academics [[CONFIRM: the date]]", c))).toBe("Academics ");
+    expect(html(md("Kept.\n\n[[CONFIRM: a whole paragraph]]\n\n## [[CONFIRM: a heading]]\n\n- one\n- [[CONFIRM: an item]]", c))).toBe("<p>Kept.</p><ul><li>one</li></ul>");
+    expect(html(md("[[CONFIRM: a whole paragraph]]", ctx()))).toContain('<span class="confirm"');
+  });
+  it("leaves out a link whose address is still a mark, and keeps it for the reviewers", () => {
+    const block = { type: "staff-grid", fields: { bio_placeholder_url: "[[CONFIRM: a biography]]" }, items: [{ name: "A", role: "r" }] };
+    expect(html(renderBlock(block as never, 1, ctx(false), []))).not.toContain("staff-bio-link");
+    expect(html(renderBlock(block as never, 1, ctx(), []))).toContain('<a class="staff-bio-link" href="#confirm-1">View Biography ›</a>');
+  });
+});
+
 describe("paragraph markup", () => {
   it("renders paragraphs, a drop cap, lists and headings", () => {
     const out = html(md("First.\n\nSecond.\n\n- one\n- two\n\n### Sub\n\n## Head", ctx(), { dropcap: true }));
@@ -47,7 +61,7 @@ describe("paragraph markup", () => {
     expect(html(md("> *Quote* - Someone", ctx()))).toBe("<blockquote><p><em>Quote</em> - Someone</p></blockquote>");
   });
   it("renders an image written into the text, with its size from the library", () => {
-    const c = createCtx({ settings, images: { "images/a.jpg": { width: 800, height: 600 } }, showCaptions: false, path: "/", page: { title: "Test", section: "" } });
+    const c = createCtx({ settings, images: { "images/a.jpg": { width: 800, height: 600 } }, showCaptions: false, showConfirms: true, path: "/", page: { title: "Test", section: "" } });
     expect(html(md("Before.\n\n![A classroom](/images/a.jpg)\n\nSee [this](/x).", c))).toBe(
       '<p>Before.</p><p><img class="md-img" src="/images/a.jpg" alt="A classroom" width="800" height="600" loading="lazy"/></p><p>See <a href="/x">this</a>.</p>',
     );
