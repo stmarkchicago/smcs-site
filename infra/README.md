@@ -56,6 +56,8 @@ az containerapp hostname add -g smcs-website-rg -n stmark-site --hostname new.st
 az containerapp hostname bind -g smcs-website-rg -n stmark-site --hostname new.stmarkchristian.school --environment stmark-env --validation-method CNAME
 ```
 
+Done by the administrator in December 2026 for `new`, `www` and the bare domain; the three bindings and their managed certificates are listed in `infra/main.bicepparam` (`customDomains`), because a deployment of `main.bicep` replaces the app's list of domains: a domain bound later must be added there too, or the next deployment unbinds it. `siteUrl` there is the live address, `https://www.stmarkchristian.school`.
+
 DNS (at the registrar, GoDaddy): the CNAME `new` moves from the Static Web App to the app's FQDN, plus the `asuid.new` TXT record the first command prints. The Static Web App keeps running until then. The managed certificate is issued once DNS resolves. At cutover, repeat for `www.stmarkchristian.school` and the apex, then point the Squarespace domain at the app (see `Documentation/LAUNCH-CHECKLIST.md`).
 
 ## 6. Checking it

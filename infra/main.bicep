@@ -44,8 +44,11 @@ param registryPassword string = ''
 @allowed([0, 1])
 param minReplicas int = 0
 
-@description('Public address of the site, used in sitemap.xml, robots.txt and structured data.')
-param siteUrl string = 'https://new.stmarkchristian.school'
+@description('Public address of the site: the app\'s SITE_URL and the address editors return to after signing in (ENTRA_REDIRECT_URI).')
+param siteUrl string = 'https://www.stmarkchristian.school'
+
+@description('The custom domains bound to the app, each with its managed certificate: { name, bindingType, certificateId }. A deployment replaces the list, so a domain left out here is unbound.')
+param customDomains array = []
 
 @description('Entra ID tenant of the school (editors sign in here).')
 param entraTenantId string
@@ -210,6 +213,7 @@ resource site 'Microsoft.App/containerApps@2024-03-01' = if (deployApp) {
         targetPort: 3000
         transport: 'http'
         allowInsecure: false
+        customDomains: customDomains
       }
       registries: privateRegistry ? [{ server: 'ghcr.io', username: registryUsername, passwordSecretRef: 'registry-password' }] : []
       secrets: concat(
