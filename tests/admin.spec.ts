@@ -192,7 +192,10 @@ test("a biography on a staff record opens in place on the Faculty & Staff page, 
   const setBio = async (text: string) => {
     await page.goto("/admin/collections/staff");
     await page.getByRole("link", { name: "Mary Guirguis" }).click();
+    // the form's script must be running before the field is typed into, or it puts the stored text back
+    await page.waitForLoadState("networkidle");
     await page.locator("#f-bio").fill(text);
+    await expect(page.locator("#f-bio")).toHaveValue(text);
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(page.locator(".notice.ok")).toContainText("Mary Guirguis");
   };
