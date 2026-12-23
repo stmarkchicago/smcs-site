@@ -58,9 +58,13 @@ test("a click on the FACTS inquiry form sends the inquiry-form-opened event", as
     events.push(route.request().postData() ?? "");
     await route.fulfill({ status: 204 });
   });
-  await page.route("https://sis.factsmgt.com/**", (route) => route.fulfill({ status: 200, body: "stub" }));
+  // The form opens in a new tab, so the stub is set on the whole browser context.
+  await page.context().route("https://sis.factsmgt.com/**", (route) => route.fulfill({ status: 200, body: "stub" }));
   await page.goto("/admissions/inquire");
+  const newTab = page.waitForEvent("popup");
   await page.getByRole("link", { name: "Open the form" }).click();
+  expect((await newTab).url()).toContain("sis.factsmgt.com/admissions-parent/inquire");
+  expect(page.url()).toContain("/admissions/inquire");
   await expect.poll(() => events.length).toBe(1);
   expect(JSON.parse(events[0])).toEqual({ name: "inquiry-form-opened", page: "/admissions/inquire" });
 });

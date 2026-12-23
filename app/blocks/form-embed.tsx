@@ -16,7 +16,10 @@ export function FormEmbed({ block, ctx }: BlockProps<"form-embed">) {
             <p>{inline(f.frame_text, ctx, "ft")}</p>
             {f.url && (
               <p>
-                <a href={f.url}>Open the form</a>
+                {/* A new tab, so the school's site stays open behind the form (the Fathers, 23 December 2026). */}
+                <a href={f.url} target="_blank" rel="noopener">
+                  Open the form
+                </a>
               </p>
             )}
           </div>

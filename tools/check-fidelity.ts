@@ -53,6 +53,8 @@ function serialize(node: Node, depth: number, out: string[], mode: "mockup" | "s
   const attrs: Record<string, string> = {};
   for (const [key, v] of Object.entries(node.attributes)) {
     const k = key.toLowerCase();
+    // The form link opens in a new tab on the site, by request; the mockup's link does not.
+    if (mode === "site" && tag === "a" && (k === "target" || k === "rel") && node.closest(".form-frame")) continue;
     let val = v;
     if (mode === "mockup") {
       if (k === "href") val = mapHref(val);
