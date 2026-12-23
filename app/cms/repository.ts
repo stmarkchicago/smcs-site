@@ -75,7 +75,8 @@ export function setRepository(repo: ContentRepository | null) {
 export async function readPublishedSite(repo: ContentRepository): Promise<PublishedSite | null> {
   const settings = await repo.getSettings();
   if (!settings) return null;
-  const pages = (await repo.listPages()).map((p) => p.published).filter((p): p is PageContent => !!p);
+  const docs = await repo.listPages();
+  const pages = docs.map((p) => p.published).filter((p): p is PageContent => !!p);
   const media = await repo.listMedia();
   const images: PublishedSite["images"] = {};
   for (const m of media) images[m.id] = { width: m.width, height: m.height };
@@ -85,5 +86,19 @@ export async function readPublishedSite(repo: ContentRepository): Promise<Publis
     collections[t.name as CollectionName] = (await repo.listRecords(t.name as CollectionName)).filter((r) => r.active).sort((a, b) => a.order - b.order);
   }
   const { id: _id, updatedAt: _u, updatedBy: _b, ...site } = settings;
-  return { settings: site, pages, images, collections };
+  // A menu or footer link to a page that is not published (a new draft, an unpublished or archived page) is left
+  // out of the public site and comes back, in its place, when the page is published.
+  const live = new Set(pages.map((p) => p.path));
+  const hidden = new Set(docs.filter((p) => !p.published && !live.has(p.draft.path)).map((p) => p.draft.path));
+  return { settings: hidden.size ? withoutLinksTo(site, hidden) : site, pages, images, collections };
+}
+
+/** The settings without the menu and footer links whose address is one of these; a menu left empty goes too. */
+export function withoutLinksTo<T extends PublishedSite["settings"]>(settings: T, addresses: Set<string>): T {
+  const keep = <L extends { url: string }>(links: L[]): L[] => links.filter((l) => !addresses.has(l.url.split(/[#?]/)[0]));
+  return {
+    ...settings,
+    menus: settings.menus.map((m) => ({ ...m, items: keep(m.items) })).filter((m) => m.items.length > 0),
+    footer: { ...settings.footer, admissions: keep(settings.footer.admissions), families: keep(settings.footer.families) },
+  };
 }

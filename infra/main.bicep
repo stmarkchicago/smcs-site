@@ -44,8 +44,11 @@ param registryPassword string = ''
 @allowed([0, 1])
 param minReplicas int = 0
 
-@description('Public address of the site, used in sitemap.xml, robots.txt and structured data.')
-param siteUrl string = 'https://new.stmarkchristian.school'
+@description('Public address of the site: the app\'s SITE_URL and the address editors return to after signing in (ENTRA_REDIRECT_URI).')
+param siteUrl string = 'https://www.stmarkchristian.school'
+
+@description('The custom domains bound to the app, each with its managed certificate: { name, bindingType, certificateId }. A deployment replaces the list, so a domain left out here is unbound.')
+param customDomains array = []
 
 @description('Entra ID tenant of the school (editors sign in here).')
 param entraTenantId string
@@ -66,6 +69,9 @@ param cmsAdmins string = ''
 
 @description('Entra group object id whose members are CMS editors (leave empty to use app roles or CMS_ADMINS only).')
 param entraEditorGroup string = ''
+
+@description('Object id of the Entra security group whose members are administrators of the CMS (Site settings, content types). Empty: administrators are the CMS_ADMINS emails only.')
+param entraAdminGroup string = ''
 
 @description('Days the host logs and the analytics counts are kept (the Privacy Policy states this).')
 @minValue(30)
@@ -210,6 +216,7 @@ resource site 'Microsoft.App/containerApps@2024-03-01' = if (deployApp) {
         targetPort: 3000
         transport: 'http'
         allowInsecure: false
+        customDomains: customDomains
       }
       registries: privateRegistry ? [{ server: 'ghcr.io', username: registryUsername, passwordSecretRef: 'registry-password' }] : []
       secrets: concat(
@@ -244,6 +251,7 @@ resource site 'Microsoft.App/containerApps@2024-03-01' = if (deployApp) {
             { name: 'AZURE_STORAGE_ACCOUNT', value: storage.name }
             { name: 'AZURE_STORAGE_CONTAINER', value: 'media' }
             { name: 'APPLICATIONINSIGHTS_CONNECTION_STRING', secretRef: 'insights-connection-string' }
+            { name: 'ENTRA_ADMIN_GROUP', value: entraAdminGroup }
           ]
           probes: [
             { type: 'Liveness', httpGet: { path: '/healthz', port: 3000 }, periodSeconds: 30 }

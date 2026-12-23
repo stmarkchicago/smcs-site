@@ -3,12 +3,15 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { FileRepository } from "~/cms/repository.file";
-import { setRepository } from "~/cms/repository";
+import { readPublishedSite, setRepository } from "~/cms/repository";
+import seedSettings from "../../tools/seed/settings.json" with { type: "json" };
 import { LocalMediaStore, mediaPathFor, processImage, setMediaStore } from "~/cms/media";
 import { findConfirms } from "~/cms/confirms";
 import { resolveBlock } from "~/cms/resolve";
 import { readFields, readItems } from "~/cms/forms";
-import { CmsError, emptyBlock, insertBlock, moveBlock, publishPage, saveRecord, validateBlock } from "~/cms/service";
+import { CmsError, addPageToMenu, archivePage, createPage, emptyBlock, insertBlock, mediaUsage, moveBlock, pageMenus, publishPage, removePageFromMenu, restorePage, savePageDetails, saveRecord, saveSettings, saveType, unpublishPage, validateBlock } from "~/cms/service";
+import { matchRedirect } from "~/lib/site.server";
+import { DEFAULT_TYPES, withBuiltInFields } from "~/cms/objects";
 import { roleFor } from "~/cms/auth.server";
 import type { CmsUser, PageDoc } from "~/cms/types";
 import type { Page } from "~/lib/types";
@@ -96,6 +99,217 @@ describe("collections", () => {
   });
   it("rejects a record missing a required field", async () => {
     await expect(saveRecord(user, "staff", null, { role: "r" })).rejects.toBeInstanceOf(CmsError);
+  });
+  it("carries a biography into the staff card, and drops a field that is emptied on a later save", async () => {
+    const a = await saveRecord(user, "staff", null, { name: "A", role: "r", bio: "Her story.", photo: "images/a.jpg" });
+    const none = { news: [], events: [], voices: [], testimonials: [] };
+    const bound = (records: typeof a[]) => resolveBlock({ type: "staff-grid", fields: { source: "staff" }, items: [] } as never, { staff: records, ...none }).items![0];
+    expect(bound([a])).toEqual({ name: "A", role: "r", photo: "images/a.jpg", bio: "Her story." });
+    const b = await saveRecord(user, "staff", a.id, { name: "A", role: "r" });
+    expect(b.id).toBe(a.id);
+    expect(b.order).toBe(a.order);
+    expect(bound([b])).toEqual({ name: "A", role: "r" });
+  });
+});
+
+describe("content types", () => {
+  it("gives a stored built-in type the fields a newer build defines, in place, and changes nothing else", () => {
+    const news = DEFAULT_TYPES.find((t) => t.name === "news")!;
+    const stored = { ...news, label: "Our News", fields: [...news.fields.filter((f) => f.name !== "photo_whole"), { name: "extra", type: "text" as const }] };
+    const custom = { ...news, id: "clubs", name: "clubs", builtIn: false, fields: [{ name: "title", type: "text" as const }] };
+    const [merged, untouched] = withBuiltInFields([stored, custom]);
+    const names = merged.fields.map((f) => f.name);
+    expect(names.indexOf("photo_whole")).toBe(names.indexOf("photo") + 1);
+    expect(names).toHaveLength(news.fields.length + 1);
+    expect(names.at(-1)).toBe("extra");
+    expect(merged.label).toBe("Our News");
+    expect(untouched).toBe(custom);
+    expect(withBuiltInFields([news])[0]).toBe(news);
+  });
+  it("does not bring back a field an administrator removed", async () => {
+    const news = DEFAULT_TYPES.find((t) => t.name === "news")!;
+    // a field the type has had since the first seed: gone from the stored type, it stays gone
+    const trimmed = { ...news, fields: news.fields.filter((f) => f.name !== "caption") };
+    expect(withBuiltInFields([trimmed])[0]).toBe(trimmed);
+    // a later-added field: saving the type without it records that it was offered
+    await saveType(admin, { ...news, fields: news.fields.filter((f) => f.name !== "photo_whole") });
+    const stored = (await repo.listTypes()).find((t) => t.name === "news")!;
+    expect(stored.offered).toEqual(["photo_whole"]);
+    expect(withBuiltInFields([stored])[0].fields.map((f) => f.name)).not.toContain("photo_whole");
+  });
+});
+
+describe("new pages", () => {
+  it("creates a draft that opens with the page hero and is not published", async () => {
+    await seedPage([prose("one")]);
+    const slug = await createPage(user, { title: " Spring Gala ", path: "Community/Gala/", section: "Community", description: "An evening." });
+    expect(slug).toBe("gala");
+    const doc = (await repo.getPage("gala"))!;
+    expect(doc.published).toBeNull();
+    expect(doc.draft).toMatchObject({ slug: "gala", path: "/community/gala", section: "Community", title: "Spring Gala", description: "An evening.", headerStyle: "bar" });
+    expect(doc.draft.blocks).toHaveLength(1);
+    expect(doc.draft.blocks[0]).toMatchObject({ type: "hero-page", fields: { title: "Spring Gala" } });
+    expect((await repo.listAudit(1))[0]).toMatchObject({ action: "page.create", target: "gala", detail: "/community/gala" });
+    // a second page whose last word is taken is named by its whole address
+    expect(await createPage(user, { title: "Parish Gala", path: "/parish/gala" })).toBe("parish-gala");
+  });
+  it("refuses an address that is malformed, reserved, taken or redirected", async () => {
+    await seedPage([prose("one")]);
+    await repo.saveSettings({ redirects: [{ from: "/old", to: "/p" }, { from: "/monthly/*", to: "/p" }] } as never);
+    const issues = async (path: string, title = "T") => createPage(user, { title, path }).then(() => [], (e: CmsError) => e.issues);
+    expect(await issues("/Not Valid!")).toEqual(["address: lower-case letters, digits and hyphens, like /community/gala"]);
+    expect(await issues("/admin/pages")).toEqual(["address: /admin/pages belongs to the site itself"]);
+    expect(await issues("/p")).toEqual(["address: a page already answers at /p"]);
+    expect(await issues("/old")).toEqual(["address: a redirect from /old exists (Site settings → Permanent redirects); remove it first"]);
+    // a redirect that ends in /* covers the address itself and everything beneath it
+    expect(await issues("/monthly/december")).toEqual(["address: a redirect from /monthly/* exists (Site settings → Permanent redirects); remove it first"]);
+    expect(await issues("/monthly")).toEqual(["address: a redirect from /monthly/* exists (Site settings → Permanent redirects); remove it first"]);
+    expect(await issues("/monthly-news", " ")).toEqual(["title: required"]);
+    expect(await issues("/fine", " ")).toEqual(["title: required"]);
+    expect(await repo.listPages()).toHaveLength(1);
+  });
+});
+
+describe("a page's address, menus and archive", () => {
+  const details = (path: string) => ({ title: "P", description: "", headerStyle: "bar" as const, scriptureNotice: "", path });
+  const menuLinks = async () => (await readPublishedSite(repo))!.settings.menus.map((m) => m.items.map((i) => i.url));
+  beforeEach(async () => {
+    await repo.saveSettings(structuredClone(seedSettings) as never);
+    await seedPage([prose("one")]);
+  });
+
+  it("moves a published page when it is published again: the old address redirects and its links follow", async () => {
+    await publishPage(user, "p");
+    await addPageToMenu(user, "p", 0, "The page");
+    const s = (await repo.getSettings())!;
+    s.footer.families.push({ label: "Anchor", url: "/p#part" });
+    await repo.saveSettings(s);
+    expect(await savePageDetails(user, "p", details("/About/Moved/"))).toEqual({ moved: true, published: true });
+    // nothing has moved yet: the live page, its menu link and the redirects are as they were
+    expect((await repo.getPage("p"))!.published!.path).toBe("/p");
+    expect((await repo.getSettings())!.redirects.some((r) => r.from === "/p")).toBe(false);
+    await publishPage(user, "p");
+    const after = (await repo.getSettings())!;
+    expect((await repo.getPage("p"))!.published!.path).toBe("/about/moved");
+    expect(after.redirects.at(-1)).toEqual({ from: "/p", to: "/about/moved" });
+    expect(after.menus[0].items.at(-1)).toEqual({ label: "The page", url: "/about/moved" });
+    expect(after.footer.families.at(-1)).toEqual({ label: "Anchor", url: "/about/moved#part" });
+    // and back again: its own trail does not stand in the way, and is cleared
+    await savePageDetails(user, "p", details("/p"));
+    await publishPage(user, "p");
+    const back = (await repo.getSettings())!.redirects.filter((r) => r.from === "/p" || r.from === "/about/moved");
+    expect(back).toEqual([{ from: "/about/moved", to: "/p" }]);
+  });
+  it("refuses an address another page or someone else's redirect holds, and leaves the homepage where it is", async () => {
+    await createPage(user, { title: "Other", path: "/other" });
+    const s = (await repo.getSettings())!;
+    s.redirects.push({ from: "/taken", to: "/elsewhere" });
+    await repo.saveSettings(s);
+    await expect(savePageDetails(user, "p", details("/other"))).rejects.toMatchObject({ issues: ["address: a page already answers at /other"] });
+    await expect(savePageDetails(user, "p", details("/taken"))).rejects.toBeInstanceOf(CmsError);
+    await expect(savePageDetails(user, "p", details("/admin/x"))).rejects.toBeInstanceOf(CmsError);
+    await repo.savePage({ id: "home", draft: { ...page([prose("h")]), slug: "home", path: "/" }, published: null, draftUpdatedAt: "", draftUpdatedBy: "", publishedAt: null, publishedBy: null });
+    await savePageDetails(user, "home", details("/not-home"));
+    expect((await repo.getPage("home"))!.draft.path).toBe("/");
+  });
+  it("puts a page in a menu; the link shows on the site only while the page is published", async () => {
+    expect((await pageMenus("p")).map((m) => m.has)).toEqual([false, false, false, false, false]);
+    expect(await addPageToMenu(user, "p", 4, "")).toBe("Community");
+    expect((await pageMenus("p"))[4]).toEqual({ index: 4, label: "Community", has: true });
+    await expect(addPageToMenu(user, "p", 4, "again")).rejects.toBeInstanceOf(CmsError);
+    expect((await repo.getSettings())!.menus[4].items.at(-1)).toEqual({ label: "P", url: "/p" });
+    expect((await menuLinks())[4]).not.toContain("/p"); // a draft: the public menu leaves it out
+    await publishPage(user, "p");
+    expect((await menuLinks())[4].at(-1)).toBe("/p");
+    // a page never published takes its menu entry along when its address changes
+    await createPage(user, { title: "New", path: "/new" });
+    await addPageToMenu(user, "new", 0, "New page");
+    await savePageDetails(user, "new", { ...details("/newer"), title: "New" });
+    expect((await repo.getSettings())!.menus[0].items.at(-1)).toEqual({ label: "New page", url: "/newer" });
+    await removePageFromMenu(user, "p", 4);
+    expect((await pageMenus("p"))[4].has).toBe(false);
+  });
+  it("archives a page off the site and restores it as a draft", async () => {
+    await publishPage(user, "p");
+    await addPageToMenu(user, "p", 4, "The page");
+    await archivePage(user, "p");
+    let doc = (await repo.getPage("p"))!;
+    expect([doc.archived, doc.published]).toEqual([true, null]);
+    expect((await readPublishedSite(repo))!.pages).toHaveLength(0);
+    expect((await menuLinks())[4]).not.toContain("/p");
+    await restorePage(user, "p");
+    doc = (await repo.getPage("p"))!;
+    expect([doc.archived, doc.published]).toEqual([false, null]);
+    await publishPage(user, "p");
+    expect((await menuLinks())[4].at(-1)).toBe("/p"); // its place in the menu was kept
+    expect((await repo.listAudit(10)).map((a) => a.action)).toEqual(expect.arrayContaining(["page.archive", "page.restore"]));
+  });
+  it("takes its menu link along when it is taken down with a change of address pending, and redirects when it returns", async () => {
+    await publishPage(user, "p");
+    await addPageToMenu(user, "p", 4, "The page");
+    await savePageDetails(user, "p", details("/q"));
+    await unpublishPage(user, "p");
+    expect((await repo.getPage("p"))!.lastPath).toBe("/p");
+    expect((await repo.getSettings())!.menus[4].items.at(-1)).toEqual({ label: "The page", url: "/q" });
+    expect((await menuLinks()).flat()).not.toEqual(expect.arrayContaining(["/p"]));
+    expect((await menuLinks()).flat()).not.toEqual(expect.arrayContaining(["/q"]));
+    expect((await pageMenus("p"))[4].has).toBe(true); // an editor still sees the entry, and can remove it
+    await publishPage(user, "p");
+    expect((await menuLinks())[4].at(-1)).toBe("/q");
+    expect(matchRedirect((await repo.getSettings())!.redirects, "/p")).toBe("/q");
+    expect((await repo.getPage("p"))!.lastPath).toBeUndefined();
+  });
+  it("returns to an address it had before after an archive: the old trail goes and the address answers", async () => {
+    await publishPage(user, "p");
+    await savePageDetails(user, "p", details("/b"));
+    await publishPage(user, "p");
+    await archivePage(user, "p");
+    await restorePage(user, "p");
+    await savePageDetails(user, "p", details("/p"));
+    await publishPage(user, "p");
+    const redirects = (await repo.getSettings())!.redirects;
+    expect(matchRedirect(redirects, "/p")).toBeUndefined();
+    expect(matchRedirect(redirects, "/b")).toBe("/p");
+    expect((await readPublishedSite(repo))!.pages.map((x) => x.path)).toEqual(["/p"]);
+  });
+  it("does not redirect from an old address another page has taken since", async () => {
+    await savePageDetails(user, "p", details("/first"));
+    await publishPage(user, "p");
+    await unpublishPage(user, "p");
+    await savePageDetails(user, "p", details("/q"));
+    await createPage(user, { title: "Other", path: "/first" });
+    await publishPage(user, "p");
+    expect(matchRedirect((await repo.getSettings())!.redirects, "/first")).toBeUndefined();
+  });
+  it("refuses to publish a page a redirect would hide", async () => {
+    const s = (await repo.getSettings())!;
+    s.redirects.push({ from: "/p", to: "/elsewhere" });
+    await repo.saveSettings(s);
+    await expect(publishPage(admin, "p", true)).rejects.toThrow(/the redirect from \/p /);
+    expect((await repo.getPage("p"))!.published).toBeNull();
+    s.redirects.pop();
+    s.redirects.push({ from: "/p/*", to: "/elsewhere" });
+    await repo.saveSettings(s);
+    await expect(publishPage(user, "p")).rejects.toThrow(/the redirect from \/p\/\* /);
+  });
+  it("refuses a save of the site settings from a form that has gone stale", async () => {
+    const { id: _i, updatedAt: opened = "", updatedBy: _b, ...form } = (await repo.getSettings())!;
+    await addPageToMenu(user, "p", 4, "The page"); // an editor changes a menu while the form is open
+    await expect(saveSettings(admin, form as never, opened)).rejects.toThrow(/Nothing was saved/);
+    const now = (await repo.getSettings())!;
+    expect(now.menus[4].items.at(-1)).toEqual({ label: "The page", url: "/p" });
+    const { id: _i2, updatedAt: fresh, updatedBy: _b2, ...again } = now;
+    await saveSettings(admin, again as never, fresh);
+    expect((await repo.getSettings())!.updatedBy).toBe(admin.email);
+  });
+});
+
+describe("image use", () => {
+  it("finds an image in a field and an image written into a text", async () => {
+    await seedPage([prose("See ![a class](/images/in-text.jpg)."), { type: "hero-page", fields: { title: "T", photo: "images/hero.jpg" }, items: [] } as never]);
+    expect(await mediaUsage("images/in-text.jpg")).toEqual(["page p (draft)"]);
+    expect(await mediaUsage("images/hero.jpg")).toEqual(["page p (draft)"]);
+    expect(await mediaUsage("images/unused.jpg")).toEqual([]);
   });
 });
 

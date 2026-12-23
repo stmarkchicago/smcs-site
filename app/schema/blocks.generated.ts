@@ -120,7 +120,7 @@ export const BLOCK_SPECS: Record<string, BlockSpec> = {
     name: "card-list",
     description: "Entries for Events & Calendar, News & Stories and Voices of St. Mark's (meta line, title, text, optional photograph and link).",
     fields: [{ name: "eyebrow", type: "text", required: false, default: "" }, { name: "heading", type: "text", required: true, default: "" }, { name: "intro", type: "md", required: false, default: "" }, { name: "background", type: "enum", values: ["parchment","ivory"], required: false, default: "parchment" }, { name: "id", type: "plain", required: false, default: "" }, { name: "source", type: "plain", required: false, default: "" }, { name: "category", type: "text", required: false, default: "" }, { name: "limit", type: "int", required: false, default: "" }, { name: "mockup_note", type: "text", required: false, default: "" }],
-    items: { min: 1, max: 24, fields: [{ name: "meta", type: "text", required: false, default: "" }, { name: "title", type: "text", required: true, default: "" }, { name: "body", type: "md", required: true, default: "" }, { name: "photo", type: "img", required: false, default: "" }, { name: "alt", type: "text", required: false, default: "" }, { name: "caption", type: "text", required: false, default: "" }, { name: "link_label", type: "text", required: false, default: "Read more" }, { name: "url", type: "url", required: false, default: "" }] },
+    items: { min: 1, max: 24, fields: [{ name: "meta", type: "text", required: false, default: "" }, { name: "title", type: "text", required: true, default: "" }, { name: "body", type: "md", required: true, default: "" }, { name: "photo", type: "img", required: false, default: "" }, { name: "alt", type: "text", required: false, default: "" }, { name: "caption", type: "text", required: false, default: "" }, { name: "link_label", type: "text", required: false, default: "Read more" }, { name: "url", type: "url", required: false, default: "" }, { name: "photo_whole", type: "flag", required: false, default: "False" }] },
   },
   "fact-strip": {
     name: "fact-strip",
@@ -602,6 +602,7 @@ export const cardListSchema = z.object({
     "caption": z.string().optional(),
     "link_label": z.string().optional(),
     "url": z.string().optional(),
+    "photo_whole": z.boolean().optional(),
   }).loose()).min(0).max(24),
 });
 

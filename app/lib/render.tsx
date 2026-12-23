@@ -4,7 +4,7 @@
  * whether the provisional captions show).
  *
  * The markup rules reproduce the design package's mockups exactly:
- *   **bold** → <strong>, *italic* → <em>, [text](url) → <a>
+ *   **bold** → <strong>, *italic* → <em>, [text](url) → <a>, ![alt text](images/name.jpg) → <img>
  *   [[CONFIRM: …]] → <span class="confirm" data-confirm="confirm-N">, numbered per page,
  *                    the same text sharing one number
  *   a year range 2027-2028 or a telephone number → <span class="nowrap">
@@ -19,6 +19,9 @@ export interface RenderCtx {
   images: Record<string, { width: number; height: number }>;
   /** Review aids (photograph captions) are shown only when the site setting says so. */
   showCaptions: boolean;
+  /** The open CONFIRM marks are a review aid too: shown in the CMS's draft preview and to the build's checks
+   *  (SHOW_CONFIRM_MARKS=true), never on the deployed public site, where a mark would read as an error. */
+  showConfirms: boolean;
   /** Number of the CONFIRM mark with this text on this page (1-based, shared by equal texts). */
   confirm: (text: string) => number;
   /** The page's address, for aria-current in the menus. */
@@ -59,7 +62,7 @@ function nowrap(text: string, key: string): ReactNode[] {
   );
 }
 
-const INLINE = /(\[\[CONFIRM:[^\]]*\]\])|\[([^\]]+)\]\(([^)\s]+)\)|\*\*(.+?)\*\*|\*(?!\*)((?:\*\*.+?\*\*|[^*])+?)\*(?!\*)/g;
+const INLINE = /(\[\[CONFIRM:[^\]]*\]\])|\[([^\]]+)\]\(([^)\s]+)\)|\*\*(.+?)\*\*|\*(?!\*)((?:\*\*.+?\*\*|[^*])+?)\*(?!\*)|!\[([^\]]*)\]\(([^)\s]+)\)/g;
 
 /** One line of text with inline marks. */
 export function inline(text: string, ctx: RenderCtx, key = "i"): ReactNode[] {
@@ -70,7 +73,7 @@ export function inline(text: string, ctx: RenderCtx, key = "i"): ReactNode[] {
     if (m.index! > last) out.push(...nowrap(text.slice(last, m.index), `${key}-t${k++}`));
     if (m[1]) {
       const n = ctx.confirm(m[1]);
-      out.push(
+      if (ctx.showConfirms) out.push(
         <span className="confirm" data-confirm={`confirm-${n}`} key={`${key}-c${k++}`}>
           {m[1]}
         </span>,
@@ -85,6 +88,9 @@ export function inline(text: string, ctx: RenderCtx, key = "i"): ReactNode[] {
       out.push(<strong key={`${key}-b${k++}`}>{inline(m[4], ctx, `${key}-b${k}`)}</strong>);
     } else if (m[5] !== undefined) {
       out.push(<em key={`${key}-e${k++}`}>{inline(m[5], ctx, `${key}-e${k}`)}</em>);
+    } else if (m[7] !== undefined) {
+      // An image in the text, by its library path (with or without the leading slash) or a full address.
+      out.push(<Img className="md-img" src={m[7].replace(/^\/(?=(images|videos)\/)/, "")} alt={m[6]} ctx={ctx} lazy key={`${key}-g${k++}`} />);
     }
     last = m.index! + m[0].length;
   }
@@ -95,6 +101,20 @@ export function inline(text: string, ctx: RenderCtx, key = "i"): ReactNode[] {
 /** True when a one-line field holds a CONFIRM mark (used for link fields that are still open). */
 export function isConfirm(text: string | undefined): boolean {
   return !!text && /^\[\[CONFIRM:/.test(text.trim());
+}
+
+/** A link field: its address, or, while it still holds a CONFIRM mark, the mark's anchor where the marks are
+ *  shown and nothing where they are not (the link is then left out). */
+export function linkHref(url: string | undefined, ctx: RenderCtx): string | undefined {
+  if (!url) return undefined;
+  if (!isConfirm(url)) return url;
+  const n = ctx.confirm(url.trim());
+  return ctx.showConfirms ? `#confirm-${n}` : undefined;
+}
+
+/** True when a text is nothing but CONFIRM marks that this page does not show. */
+export function onlyHiddenMarks(text: string, ctx: RenderCtx): boolean {
+  return !ctx.showConfirms && /\[\[CONFIRM:/.test(text) && text.replace(/\[\[CONFIRM:[^\]]*\]\]/g, "").trim() === "";
 }
 
 /* ---------- paragraphs ---------- */
@@ -168,6 +188,9 @@ export function md(text: string | undefined, ctx: RenderCtx, opts: MdOptions = {
   for (let i = 0; i < paras.length; i++) {
     const p = paras[i];
     const key = `p${i}`;
+    // A paragraph, heading or list item that is only a mark leaves no empty element behind where marks are hidden.
+    if (p.kind === "ul") p.lines = p.lines.filter((l) => !onlyHiddenMarks(l, ctx));
+    if (p.kind !== "cross" && (p.lines.length === 0 || onlyHiddenMarks(p.lines.join(" "), ctx))) continue;
     switch (p.kind) {
       case "p": {
         const cls = firstP && opts.dropcap ? "dropcap" : undefined;
@@ -311,7 +334,9 @@ export function SectionHead(props: {
   reveal?: boolean;
   className?: string;
 }) {
-  if (!props.eyebrow && !props.heading && !props.intro) return null;
+  // An introduction that is only a hidden CONFIRM mark draws nothing, so it leaves no empty frame either.
+  const intro = props.intro && !onlyHiddenMarks(props.intro, props.ctx) ? props.intro : undefined;
+  if (!props.eyebrow && !props.heading && !intro) return null;
   return (
     <div className={cx("section-head", props.className)} data-reveal={props.reveal ? "" : undefined}>
       {props.eyebrow && <p className="eyebrow">{inline(props.eyebrow, props.ctx, "eb")}</p>}
@@ -320,7 +345,7 @@ export function SectionHead(props: {
           {inline(props.heading, props.ctx, "h")}
         </h2>
       )}
-      {props.intro && <div className="intro">{md(props.intro, props.ctx)}</div>}
+      {intro && <div className="intro">{md(intro, props.ctx)}</div>}
     </div>
   );
 }

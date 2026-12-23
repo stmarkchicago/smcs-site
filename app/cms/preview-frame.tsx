@@ -44,13 +44,22 @@ export function PreviewFrame({ src, slug, index, formRef, label }: { src: string
       if (!t || !("value" in t) || !t.name || t.tagName === "BUTTON") return;
       target()?.postMessage({ type: "smcs-focus", value: t.value }, location.origin);
     };
-    const onMessage = (e: MessageEvent) => {
-      if (e.origin !== location.origin || e.data?.type !== "smcs-ready") return;
+    const ready = () => {
       setStatus(form ? "Preview matches the draft" : "The draft as it stands");
       const active = document.activeElement;
       if (form && active && form.contains(active)) onFocus({ target: active } as unknown as Event);
     };
+    const onMessage = (e: MessageEvent) => {
+      if (e.origin === location.origin && e.data?.type === "smcs-ready") ready();
+    };
     window.addEventListener("message", onMessage);
+    // The frame is served with the page, so it can finish loading, and say so, before this listener exists.
+    try {
+      const doc = frame.contentDocument;
+      if (doc?.readyState === "complete" && doc.location.href !== "about:blank") ready();
+    } catch {
+      // not readable yet: the frame's own message will arrive
+    }
     if (!form || index === undefined) return () => window.removeEventListener("message", onMessage);
 
     const send = async () => {

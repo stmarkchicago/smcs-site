@@ -2,6 +2,15 @@
 
 Everything between a working build and the new site answering at www.stmarkchristian.school. Owners as the punch list names them. Items marked **school** need the school; items marked **IT** are ours.
 
+## Where it stands (22 December 2026)
+
+The new site has answered at `www.stmarkchristian.school`, at the bare domain and at `new.stmarkchristian.school` since the administrator bound the three domains to the container app and moved DNS in December 2026 (items 6, 16 and 18, with the app's `SITE_URL` and `ENTRA_REDIRECT_URI`; `infra/main.bicepparam` carries the same values). Still open:
+
+- Item 17, first half: Site settings → Site address still holds `https://new.stmarkchristian.school`, so `sitemap.xml`, `robots.txt` and the structured data name that address. A CMS administrator changes it to `https://www.stmarkchristian.school`.
+- Item 14: `/donate` answers "Page not found", and the footer's "Support St. Mark's" link points at it.
+- Site settings (the menus, the footer, the contact details, the redirects) can be changed by CMS administrators only, the members of the Entra group SMCS Website Admins (since 23 December 2026) and the accounts in `CMS_ADMINS`; an editor who opens them is told "Administrators only".
+- Items 7 to 13 as the school completes them, and 20 to 22.
+
 ## A. Before the first deployment (IT)
 
 1. Access to the church's Azure subscription: Contributor on `smcs-website-rg` only (granted 20 Oct 2026). The administrator's one-time setup, sent as `infra/ADMIN-REQUEST.md` (provider registration, the app's identity and its storage role, the deployment identity, the CMS sign-in registration and editors' group, the GitHub secrets). The deployment assigns no Azure roles itself (verified by a dry run, 25 Oct 2026).
@@ -16,7 +25,7 @@ Everything between a working build and the new site answering at www.stmarkchris
 7. Answer the 27 open `[[CONFIRM]]` marks (Dashboard → Open CONFIRM marks): the Gala, the parent-teacher conferences and winter break dates, the sample News and Voices entries' dates, the staff biographies, the headshots of Samantha Florey and Katharine Kotecki, the five privacy facts (item 12 below).
 8. Replace the placeholder News & Stories, Voices and Events entries with real ones (two or three posts, three or four Voices entries, the year's events and feast days). Delete the records marked "sample".
 9. Set the Gala block's state (hidden until the spring; the seed carries the mockup's announced state).
-9a. Theme: the site ships the look of the vendor's template 1 (`vendor`), the owner's decision of 25 October 2026 over the directive's Parts 2 and 3 (fonts, palette, crimson devices). Fr. Theo should know before launch; the directive's own look is one setting away (Site settings → theme → `classical`).
+9a. Theme: the site ships the layout and palette of the vendor's template 1 (`vendor`), the owner's decision of 25 October 2026 over the directive's Part 2 (palette, crimson devices). Its type is the directive's again since December 2026, at the school's request: EB Garamond at 19px with 1.8 line spacing for body text, Cormorant Garamond for headings at 22px and above, Source Sans 3 for buttons and labels. The directive's whole look is one setting away (Site settings → theme → `classical`).
 9b. Tell Fr. Theo: the FACTS addresses keep their `districtCode` and `memberId` parameters (the content files carry them; without them FACTS cannot tell which school); the site counts "inquiry form opened" and "visit requested", not "form sent", because the FACTS form runs on another origin; the hero video option is off.
 10. Upload the commissioned photographs as they arrive (Images → Replace keeps the address); leave the provisional captions switched off (Settings).
 11. Confirm the NKJV notice wording against the publisher's permissions page; edit it in Settings if it changes.

@@ -3,7 +3,8 @@ import type { Route } from "./+types/admin.pages.$slug";
 import { requireUser } from "~/cms/auth.server";
 import { BLOCK_SPECS, BLOCK_TYPES, type BlockType } from "~/schema/blocks.generated";
 import { findConfirms } from "~/cms/confirms";
-import { CmsError, deleteBlock, discardDraft, getPageDoc, insertBlock, moveBlock, publishPage, savePageDraft, unpublishPage } from "~/cms/service";
+import { getRepository } from "~/cms/repository";
+import { CmsError, addPageToMenu, archivePage, deleteBlock, discardDraft, getPageDoc, insertBlock, moveBlock, pageMenus, publishPage, removePageFromMenu, restorePage, savePageDetails, unpublishPage } from "~/cms/service";
 import { PreviewFrame } from "~/cms/preview-frame";
 
 /** The CMS shell widens for this route: the controls sit beside a preview of the whole draft page. */
@@ -20,6 +21,8 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     changed: !!doc.published && JSON.stringify(doc.published) !== JSON.stringify(doc.draft),
     message: url.searchParams.get("message"),
     blockTypes: BLOCK_TYPES.filter((t) => !["header", "footer"].includes(t)),
+    menus: await pageMenus(params.slug),
+    sections: [...new Set((await (await getRepository()).listPages()).map((p) => p.draft.section).filter(Boolean))].sort(),
   };
 }
 
@@ -45,14 +48,31 @@ export async function action({ request, params }: Route.ActionArgs) {
       return redirect(`/admin/pages/${slug}/blocks/${at}`);
     }
     if (intent === "meta") {
-      const doc = await getPageDoc(slug);
-      doc.draft.title = String(form.get("title") ?? "").trim();
-      doc.draft.description = String(form.get("description") ?? "").trim();
-      doc.draft.headerStyle = form.get("headerStyle") === "pill" ? "pill" : "bar";
-      doc.draft.scriptureNotice = String(form.get("scriptureNotice") ?? "").trim();
-      if (!doc.draft.title) throw new CmsError("The page needs a title");
-      await savePageDraft(user, slug, doc.draft, "page.meta");
-      return back("Page details saved to the draft.");
+      const r = await savePageDetails(user, slug, {
+        title: String(form.get("title") ?? ""),
+        description: String(form.get("description") ?? ""),
+        headerStyle: form.get("headerStyle") === "pill" ? "pill" : "bar",
+        scriptureNotice: String(form.get("scriptureNotice") ?? ""),
+        path: form.has("path") ? String(form.get("path")) : undefined,
+        section: form.has("section") ? String(form.get("section")) : undefined,
+      });
+      return back(r.moved && r.published ? "Page details saved to the draft. The new address takes effect when you publish; the old one will then redirect to it." : "Page details saved to the draft.");
+    }
+    if (intent === "menu-add") {
+      const menu = await addPageToMenu(user, slug, Number(form.get("menu")), String(form.get("label") ?? ""));
+      return back(`Added to the ${menu} menu. The link shows on the site while the page is published.`);
+    }
+    if (intent === "menu-remove") {
+      await removePageFromMenu(user, slug, Number(form.get("menu")));
+      return back("Removed from the menu.");
+    }
+    if (intent === "archive") {
+      await archivePage(user, slug);
+      return redirect(`/admin?message=${encodeURIComponent("Page archived. It is off the site and listed under Archived pages, where it can be restored.")}`);
+    }
+    if (intent === "restore") {
+      await restorePage(user, slug);
+      return back("Restored as a draft. Publish it to put it back on the site.");
     }
     if (intent === "publish" || intent === "publish-force") {
       if (intent === "publish-force" && user.role !== "admin") throw new CmsError("Only an administrator can publish over open CONFIRM marks");
@@ -87,8 +107,10 @@ function blockSummary(block: { type: string; fields: Record<string, unknown>; it
 }
 
 export default function PageEditor({ loaderData, actionData }: Route.ComponentProps) {
-  const { user, doc, confirms, changed, message, blockTypes } = loaderData;
+  const { user, doc, confirms, changed, message, blockTypes, menus, sections } = loaderData;
   const d = doc.draft;
+  const isHome = d.path === "/";
+  const moving = !!doc.published && doc.published.path !== d.path;
   return (
     <>
       <h1>{d.title}</h1>
@@ -113,13 +135,28 @@ export default function PageEditor({ loaderData, actionData }: Route.ComponentPr
         {doc.published && (
           <>
             {" "}
-            · <a href={d.path} target="_blank" rel="noreferrer">
+            · <a href={doc.published.path} target="_blank" rel="noreferrer">
               Open the live page
             </a>
           </>
         )}
       </p>
 
+      {doc.archived && (
+        <div className="notice">
+          <strong>This page is archived.</strong> It is off the site and out of the Dashboard's list. Nothing was deleted.
+          <Form method="post" style={{ marginTop: ".5rem" }}>
+            <button name="intent" value="restore">
+              Restore it as a draft
+            </button>
+          </Form>
+        </div>
+      )}
+      {moving && (
+        <div className="notice">
+          The live page is at <code>{doc.published!.path}</code>. It moves to <code>{d.path}</code> when you publish, and the old address will redirect to the new one.
+        </div>
+      )}
       {message && <div className="notice ok">{message}</div>}
       {actionData?.error && (
         <div className="notice error">
@@ -160,6 +197,13 @@ export default function PageEditor({ loaderData, actionData }: Route.ComponentPr
           <Form method="post" onSubmit={(e) => !confirm("Unpublish this page? Its address will return 404.") && e.preventDefault()}>
             <button name="intent" value="unpublish" className="danger">
               Unpublish
+            </button>
+          </Form>
+        )}
+        {!isHome && !doc.archived && (
+          <Form method="post" onSubmit={(e) => !confirm("Archive this page? It comes off the site and out of the Dashboard's list. Nothing is deleted, and it can be restored.") && e.preventDefault()}>
+            <button name="intent" value="archive" className="danger">
+              Archive
             </button>
           </Form>
         )}
@@ -246,12 +290,72 @@ export default function PageEditor({ loaderData, actionData }: Route.ComponentPr
         </button>
       </Form>
 
+      <h2 id="menus">In the menus</h2>
+      <p className="sub">
+        {menus.some((m) => m.has) ? `This page is in: ${menus.filter((m) => m.has).map((m) => m.label).join(", ")}.` : "This page is in no menu."} A link shows on the site only while the page is published.
+      </p>
+      <div className="actions">
+        {menus
+          .filter((m) => m.has)
+          .map((m) => (
+            <Form method="post" key={m.index}>
+              <input type="hidden" name="menu" value={m.index} />
+              <button name="intent" value="menu-remove" className="small">
+                Remove from {m.label}
+              </button>
+            </Form>
+          ))}
+      </div>
+      {menus.some((m) => !m.has) && (
+        <Form method="post" className="inline-form">
+          <div className="field">
+            <label htmlFor="menu">Menu</label>
+            <select id="menu" name="menu">
+              {menus
+                .filter((m) => !m.has)
+                .map((m) => (
+                  <option value={m.index} key={m.index}>
+                    {m.label}
+                  </option>
+                ))}
+            </select>
+          </div>
+          <div className="field">
+            <label htmlFor="menu-label">Link text</label>
+            <input type="text" id="menu-label" name="label" defaultValue={d.title} />
+          </div>
+          <button name="intent" value="menu-add">
+            Add to the menu
+          </button>
+        </Form>
+      )}
+
       <h2>Page details</h2>
       <Form method="post">
         <div className="field">
           <label htmlFor="title">Title</label>
           <input type="text" id="title" name="title" defaultValue={d.title} />
         </div>
+        {!isHome && (
+          <div className="field">
+            <label htmlFor="path">Address</label>
+            <input type="text" id="path" name="path" defaultValue={d.path} />
+            <small>Lower-case words joined by hyphens, starting with /. When a published page moves, its old address redirects to the new one.</small>
+          </div>
+        )}
+        {!isHome && (
+          <div className="field">
+            <label htmlFor="section">Section (shown in the breadcrumb)</label>
+            <select id="section" name="section" defaultValue={d.section}>
+              <option value="">(none)</option>
+              {sections.map((s) => (
+                <option value={s} key={s}>
+                  {s}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
         <div className="field">
           <label htmlFor="description">Description (the search-engine description)</label>
           <textarea id="description" name="description" rows={3} defaultValue={d.description} />

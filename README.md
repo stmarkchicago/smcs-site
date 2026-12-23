@@ -51,7 +51,7 @@ server.js                 the production server (Express) · app/analytics.serve
 infra/                    Bicep for Container Apps, Cosmos DB, Storage, Application Insights, with the deployment steps
 .github/workflows/        ci.yml (every check on every push) · deploy.yml (image → GHCR → Container Apps) · seed.yml
 app/site.css              the design system, as the mockups ship it (the classical theme) · public/site.js  its script
-app/themes/vendor.css     the vendor theme (template 1's look: navy and gold, Spectral and Hanken Grotesk), the default · public/vendor.js  its polish (scroll progress, photograph reveal)
+app/themes/vendor.css     the vendor theme (template 1's layout in navy and gold, with the directive's three typefaces), the default · public/vendor.js  its polish (scroll progress, photograph reveal)
 app/cms/objects.ts        the content model as data: object types (the site settings, the collections) with editable fields
 public/hero-video.js      plays the homepage hero's optional clip (MP4/WebM from the library) where motion is allowed; the photo is its poster
 public/fonts/             Cormorant Garamond, EB Garamond, Source Sans 3, self-hosted (SIL OFL)

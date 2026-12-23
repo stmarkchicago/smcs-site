@@ -61,7 +61,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const theme = (settings as { theme?: { name?: string; tokens?: Record<string, string> } } | undefined)?.theme;
   const themeName = theme?.name === "classical" ? "classical" : "vendor";
   const themeCss = themeName === "vendor" ? vendorCss : siteCss;
-  const fontsCss = themeName === "vendor" ? "/fonts/fonts-vendor.css" : "/fonts/fonts.css";
+  // One set of faces for both themes: the directive's three (the school's request of December 2026).
+  const fontsCss = "/fonts/fonts.css";
   const tokenCss = theme?.tokens
     ? `:root{${Object.entries(theme.tokens)
         .filter(([k, v]) => /^[a-z0-9-]+$/.test(k) && /^[#a-zA-Z0-9(),.% -]+$/.test(v))

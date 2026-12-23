@@ -117,6 +117,8 @@ const EXTRA_FIELDS: Record<string, Field[]> = {
   cards: [{ name: "cols", type: "int", required: false, default: "" }],
 };
 const EXTRA_ITEM_FIELDS: Record<string, Field[]> = {
+  // An entry's photograph fills a 3:2 frame, cropped; this shows the whole image instead (asked for in December 2026).
+  "card-list": [{ name: "photo_whole", type: "flag", required: false, default: "False" }],
   "resource-list": [
     { name: "note", type: "text", required: false, default: "" },
     { name: "link_label", type: "text", required: false, default: "Open" },

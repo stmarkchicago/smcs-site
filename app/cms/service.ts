@@ -5,12 +5,13 @@
 import { randomUUID } from "node:crypto";
 import { BlockSchema, BLOCK_SPECS, type Block, type BlockType } from "~/schema/blocks.generated";
 import type { Page, SiteSettings } from "~/lib/types";
+import { matchRedirect } from "~/lib/site.server";
 import { getRepository } from "./repository";
 import { invalidateSite } from "./site.server";
 import { findConfirms } from "./confirms";
-import { getType, getTypes, schemaFor, validateType, type ObjectType } from "./objects";
+import { addedFields, getType, getTypes, schemaFor, validateType, type ObjectType } from "./objects";
 import { getMediaStore, isVideo, mediaPathFor, processMedia, variantPath } from "./media";
-import type { CmsUser, CollectionName, CollectionRecord, MediaDoc, PageDoc } from "./types";
+import type { CmsUser, CollectionName, CollectionRecord, MediaDoc, PageDoc, SettingsDoc } from "./types";
 
 async function audit(user: CmsUser, action: string, target: string, detail?: string) {
   const repo = await getRepository();
@@ -42,6 +43,88 @@ export async function savePageDraft(user: CmsUser, slug: string, draft: Page, ac
   doc.draftUpdatedBy = user.email;
   await repo.savePage(doc);
   await audit(user, action, slug, detail);
+}
+
+/** Addresses the application itself answers; a page cannot take one. */
+const RESERVED = /^\/(admin|preview|api|images|videos|fonts|assets|healthz|sitemap\.xml|robots\.txt)(\/|$)/;
+
+/** An address as typed, in the form the site stores: a leading slash, lower case, no trailing slash. */
+export function normalizeAddress(input: string): string {
+  return ("/" + input.trim().toLowerCase()).replace(/\/{2,}/g, "/").replace(/\/$/, "");
+}
+
+/** What stops a page from answering at an address. `slug` is the page that is moving there, if it exists already. */
+async function addressIssues(path: string, slug?: string): Promise<string[]> {
+  const repo = await getRepository();
+  if (!/^(\/[a-z0-9]+(-[a-z0-9]+)*)+$/.test(path)) return ["address: lower-case letters, digits and hyphens, like /community/gala"];
+  if (RESERVED.test(path)) return [`address: ${path} belongs to the site itself`];
+  const pages = await repo.listPages();
+  if (pages.some((p) => p.id !== slug && (p.draft.path === path || p.published?.path === path))) return [`address: a page already answers at ${path}`];
+  const settings = await repo.getSettings();
+  const over = redirectOver(settings?.redirects ?? [], path, ownAddresses(pages.find((p) => p.id === slug)));
+  if (over) return [`address: a redirect from ${over.from} exists (Site settings → Permanent redirects); remove it first`];
+  return [];
+}
+
+/** The addresses a page has: its draft's, its published copy's, and the one it last answered at before it was taken down. */
+function ownAddresses(doc?: PageDoc): Set<string | undefined> {
+  return new Set([doc?.draft.path, doc?.published?.path, doc?.lastPath]);
+}
+
+/**
+ * The redirect that would be followed instead of a page at `path`: the public route redirects before it looks a
+ * page up, and a redirect that ends in /* covers every address beneath it. The page's own trail (a redirect from
+ * exactly this address to one of its own) does not count; publishPage clears it.
+ */
+function redirectOver(redirects: { from: string; to: string }[], path: string, own: Set<string | undefined>) {
+  return redirects.find((r) => (r.from === path ? !own.has(r.to) : matchRedirect([r], path) !== undefined));
+}
+
+/** A change to the site settings made on a page's behalf (its redirect, its menu entry), recorded in the audit log. */
+async function changeSettings(user: CmsUser, action: string, detail: string, mutate: (s: SettingsDoc) => boolean): Promise<boolean> {
+  const repo = await getRepository();
+  const settings = await repo.getSettings();
+  if (!settings || !mutate(settings)) return false;
+  await repo.saveSettings({ ...settings, id: "site", updatedAt: new Date().toISOString(), updatedBy: user.email });
+  await audit(user, action, "site", detail);
+  invalidateSite();
+  return true;
+}
+
+/** Every link in the settings that points at `from` (with or without an anchor) now points at `to`. */
+function moveLinks(node: unknown, from: string, to: string): boolean {
+  if (!node || typeof node !== "object") return false;
+  let changed = false;
+  for (const [key, value] of Object.entries(node)) {
+    if (key === "url" && typeof value === "string" && (value === from || value.startsWith(from + "#") || value.startsWith(from + "?"))) {
+      (node as Record<string, unknown>)[key] = to + value.slice(from.length);
+      changed = true;
+    } else if (key !== "redirects" && moveLinks(value, from, to)) changed = true;
+  }
+  return changed;
+}
+
+/**
+ * A new page: a draft that opens with the page hero, not published. Its address is lower-case words
+ * joined by hyphens (/community/gala); the last word is the page's name in the CMS.
+ */
+export async function createPage(user: CmsUser, input: { title: string; path: string; section?: string; description?: string }): Promise<string> {
+  const repo = await getRepository();
+  const title = input.title.trim();
+  const path = normalizeAddress(input.path);
+  const issues = [...(title ? [] : ["title: required"]), ...(await addressIssues(path))];
+  if (issues.length) throw new CmsError("The page was not created", issues);
+  const pages = await repo.listPages();
+  const words = path.slice(1).split("/");
+  const taken = new Set(pages.map((p) => p.id));
+  const slug = [words[words.length - 1], words.join("-")].find((s) => !taken.has(s));
+  if (!slug) throw new CmsError("The page was not created", [`address: another page is already named ${words[words.length - 1]}`]);
+  const hero = emptyBlock("hero-page");
+  (hero.fields as Record<string, unknown>).title = title;
+  const draft: Page = { slug, path, section: (input.section ?? "").trim(), title, description: (input.description ?? "").trim(), scriptureNotice: "", headerStyle: "bar", blocks: [hero] };
+  await repo.savePage({ id: slug, draft, published: null, draftUpdatedAt: new Date().toISOString(), draftUpdatedBy: user.email, publishedAt: null, publishedBy: null });
+  await audit(user, "page.create", slug, path);
+  return slug;
 }
 
 export function validateBlock(candidate: unknown): { ok: true; block: Block } | { ok: false; issues: string[] } {
@@ -127,21 +210,139 @@ export async function publishPage(user: CmsUser, slug: string, force = false) {
       confirms.map((c) => `${c.blockType} #${c.blockIndex + 1} ${c.field}: ${c.text}`),
     );
   }
+  // Where the page answers now, or answered last if it was unpublished or archived since.
+  const was = doc.published?.path ?? doc.lastPath;
+  const now = doc.draft.path;
+  const over = redirectOver((await repo.getSettings())?.redirects ?? [], now, ownAddresses(doc));
+  if (over) throw new CmsError(`The page was not published: the redirect from ${over.from} (Site settings → Permanent redirects) would be followed instead of the page. An administrator removes the redirect, or the page takes another address.`);
+  // The old address is not redirected if another page has taken it while this one was down.
+  const moved = !!was && was !== now && !(await repo.listPages()).some((p) => p.id !== slug && (p.draft.path === was || p.published?.path === was));
   doc.published = structuredClone(doc.draft);
   doc.publishedAt = new Date().toISOString();
   doc.publishedBy = user.email;
+  doc.archived = false;
+  delete doc.lastPath;
   await repo.savePage(doc);
   await audit(user, force ? "page.publish.force" : "page.publish", slug);
+  // The page's own trail from this address goes. If the page moved, the old address redirects to the new one, and
+  // the redirects, the menus and the footer that pointed at the old address follow it.
+  await changeSettings(user, moved ? "page.move" : "redirect.clear", moved ? `${was} → ${now}` : now, (s) => {
+    const kept = s.redirects.filter((r) => r.from !== now);
+    let changed = kept.length !== s.redirects.length;
+    s.redirects = kept;
+    if (moved && was) {
+      for (const r of s.redirects) if (r.to === was) r.to = now;
+      s.redirects.push({ from: was, to: now });
+      moveLinks(s, was, now);
+      changed = true;
+    }
+    return changed;
+  });
   invalidateSite();
 }
 
-export async function unpublishPage(user: CmsUser, slug: string) {
+/** The page's title, description, header and notice, and its address and section. A new address is checked here
+ *  and takes effect when the page is published (publishPage adds the redirect from the old one). */
+export async function savePageDetails(user: CmsUser, slug: string, input: { title: string; description: string; headerStyle: "bar" | "pill"; scriptureNotice: string; path?: string; section?: string }) {
+  const doc = await getPageDoc(slug);
+  const title = input.title.trim();
+  if (!title) throw new CmsError("The page needs a title");
+  const from = doc.draft.path;
+  const path = input.path === undefined || from === "/" ? from : normalizeAddress(input.path);
+  if (path !== from) {
+    const issues = await addressIssues(path, slug);
+    if (issues.length) throw new CmsError("The address was not changed", issues);
+  }
+  doc.draft = { ...doc.draft, title, description: input.description.trim(), headerStyle: input.headerStyle, scriptureNotice: input.scriptureNotice.trim(), path, section: input.section === undefined ? doc.draft.section : input.section.trim() };
+  await savePageDraft(user, slug, doc.draft, "page.meta", path !== from ? `${from} → ${path}` : undefined);
+  // Links to a page that is not published point at its draft's address, so a menu entry made for it follows at once.
+  if (path !== from && !doc.published) await changeSettings(user, "page.move", `${from} → ${path}`, (s) => moveLinks(s, from, path));
+  return { moved: path !== from, published: !!doc.published };
+}
+
+/* ---------- a page's place in the menus ---------- */
+
+/** The address a link to the page uses: where it is published, or where its draft will be. */
+function linkAddress(doc: PageDoc): string {
+  return doc.published?.path ?? doc.draft.path;
+}
+
+/** The header menus, each with whether it holds a link to the page. */
+export async function pageMenus(slug: string): Promise<{ index: number; label: string; has: boolean }[]> {
   const repo = await getRepository();
   const doc = await getPageDoc(slug);
+  const settings = await repo.getSettings();
+  const path = linkAddress(doc);
+  return (settings?.menus ?? []).map((m, index) => ({ index, label: m.label, has: m.items.some((i) => i.url.split(/[#?]/)[0] === path) }));
+}
+
+export async function addPageToMenu(user: CmsUser, slug: string, menuIndex: number, label: string) {
+  const doc = await getPageDoc(slug);
+  const path = linkAddress(doc);
+  const text = label.trim() || doc.draft.title;
+  let menu = "";
+  const done = await changeSettings(user, "menu.add", `${path}`, (s) => {
+    const m = s.menus[menuIndex];
+    if (!m || m.items.some((i) => i.url.split(/[#?]/)[0] === path)) return false;
+    menu = m.label;
+    (m.items as { label: string; url: string }[]).push({ label: text, url: path });
+    return true;
+  });
+  if (!done) throw new CmsError("The page is already in that menu, or the menu no longer exists");
+  return menu;
+}
+
+export async function removePageFromMenu(user: CmsUser, slug: string, menuIndex: number) {
+  const doc = await getPageDoc(slug);
+  const path = linkAddress(doc);
+  await changeSettings(user, "menu.remove", `${path}`, (s) => {
+    const m = s.menus[menuIndex];
+    if (!m) return false;
+    const before = m.items.length;
+    (m as { items: { url: string }[] }).items = m.items.filter((i) => i.url.split(/[#?]/)[0] !== path);
+    return m.items.length !== before;
+  });
+}
+
+/* ---------- the archive ---------- */
+
+/** Takes a page off the site and out of the Dashboard's list. Nothing is deleted; restorePage brings it back as a draft. */
+export async function archivePage(user: CmsUser, slug: string) {
+  const doc = await getPageDoc(slug);
+  if (doc.draft.path === "/") throw new CmsError("The homepage cannot be archived");
+  doc.archived = true;
+  await takeDown(user, doc);
+  await audit(user, "page.archive", slug);
+  invalidateSite();
+}
+
+/**
+ * Removes the published copy and saves the page. The address it answered at is remembered, so that publishing the
+ * page at another address later still redirects from it. Links to the page point at its draft's address from here
+ * on (a pending change of address included), where the public site leaves them out until the page is published.
+ */
+async function takeDown(user: CmsUser, doc: PageDoc) {
+  const was = doc.published?.path;
+  const to = doc.draft.path;
   doc.published = null;
   doc.publishedAt = null;
   doc.publishedBy = null;
+  if (was) doc.lastPath = was;
+  await (await getRepository()).savePage(doc);
+  if (was && was !== to) await changeSettings(user, "page.move", `${was} → ${to}`, (s) => moveLinks(s, was, to));
+}
+
+export async function restorePage(user: CmsUser, slug: string) {
+  const repo = await getRepository();
+  const doc = await getPageDoc(slug);
+  doc.archived = false;
   await repo.savePage(doc);
+  await audit(user, "page.restore", slug);
+}
+
+export async function unpublishPage(user: CmsUser, slug: string) {
+  const doc = await getPageDoc(slug);
+  await takeDown(user, doc);
   await audit(user, "page.unpublish", slug);
   invalidateSite();
 }
@@ -162,8 +363,12 @@ export async function saveRecord(user: CmsUser, collection: CollectionName, id: 
   if (!r.success) throw new CmsError("The record has errors", r.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`));
   const existing = id ? await repo.getRecord(collection, id) : null;
   const all = await repo.listRecords(collection);
+  // The record keeps what the CMS itself holds on it; every field of the type comes from the form, so a field
+  // emptied there leaves the record (a biography or a photograph can be taken away again).
+  const kept: Record<string, unknown> = { ...(existing ?? {}) };
+  for (const f of type.fields) delete kept[f.name];
   const record: CollectionRecord = {
-    ...(existing ?? {}),
+    ...kept,
     ...(r.data as Record<string, unknown>),
     id: existing?.id ?? id ?? randomUUID(),
     collection,
@@ -212,8 +417,14 @@ export async function deleteRecord(user: CmsUser, collection: CollectionName, id
 
 /* ---------- settings (the `site` singleton) ---------- */
 
-export async function saveSettings(user: CmsUser, settings: SiteSettings) {
+/** `opened` is the settings' updatedAt when the form was drawn: a save from a form that has gone stale is refused,
+ *  because it would undo what happened since (a page moved or put in a menu, another administrator's save). */
+export async function saveSettings(user: CmsUser, settings: SiteSettings, opened?: string) {
   const repo = await getRepository();
+  const current = await repo.getSettings();
+  if (opened !== undefined && (current?.updatedAt ?? "") !== opened) {
+    throw new CmsError(`Nothing was saved: the settings were changed${current?.updatedBy ? ` by ${current.updatedBy}` : ""} while this form was open (a save, a page that moved, or a menu entry). Open Site settings again and repeat the change.`);
+  }
   const type = await getType(repo, "site");
   if (type) {
     const r = schemaFor(type.fields).safeParse(settings);
@@ -239,11 +450,11 @@ export async function getSingleton(name: string): Promise<Record<string, unknown
   return rest;
 }
 
-export async function saveSingleton(user: CmsUser, name: string, value: Record<string, unknown>) {
+export async function saveSingleton(user: CmsUser, name: string, value: Record<string, unknown>, opened?: string) {
   const repo = await getRepository();
   const type = await getType(repo, name);
   if (!type || type.kind !== "singleton") throw new CmsError(`No singleton named ${name}`);
-  if (name === "site") return saveSettings(user, value as unknown as SiteSettings);
+  if (name === "site") return saveSettings(user, value as unknown as SiteSettings, opened);
   const r = schemaFor(type.fields).safeParse(value);
   if (!r.success) throw new CmsError("The record has errors", r.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`));
   await repo.saveRecord({ ...(r.data as Record<string, unknown>), id: name, collection: name, order: 0, active: true, updatedAt: new Date().toISOString(), updatedBy: user.email });
@@ -259,7 +470,9 @@ export async function saveType(user: CmsUser, type: ObjectType) {
   if (previous?.kind && previous.kind !== type.kind) throw new CmsError("A type's kind (collection or singleton) cannot change");
   const issues = validateType(type, previous);
   if (issues.length) throw new CmsError("The type has errors", issues);
-  await repo.saveType({ ...type, id: type.name, builtIn: previous?.builtIn ?? type.builtIn, updatedAt: new Date().toISOString(), updatedBy: user.email });
+  const builtIn = previous?.builtIn ?? type.builtIn;
+  // A built-in type saved from the form has seen every later-added field; one the administrator took out stays out.
+  await repo.saveType({ ...type, id: type.name, builtIn, ...(builtIn && addedFields(type.name).length ? { offered: addedFields(type.name) } : {}), updatedAt: new Date().toISOString(), updatedBy: user.email });
   await audit(user, previous ? "type.save" : "type.create", type.name);
   invalidateSite();
 }
@@ -330,7 +543,9 @@ export async function updateMedia(user: CmsUser, id: string, patch: Partial<Pick
 export async function mediaUsage(id: string): Promise<string[]> {
   const repo = await getRepository();
   const uses: string[] = [];
-  const mentions = (v: unknown): boolean => (typeof v === "string" ? v === id : !!v && typeof v === "object" && Object.values(v).some(mentions));
+  // a field that holds the path, or a text that shows the image: ![alt](images/name.jpg)
+  const mentions = (v: unknown): boolean =>
+    typeof v === "string" ? v === id || v.includes(`](${id})`) || v.includes(`](/${id})`) : !!v && typeof v === "object" && Object.values(v).some(mentions);
   for (const p of await repo.listPages()) {
     if (mentions(p.draft.blocks)) uses.push(`page ${p.id} (draft)`);
     if (p.published && mentions(p.published.blocks)) uses.push(`page ${p.id} (published)`);

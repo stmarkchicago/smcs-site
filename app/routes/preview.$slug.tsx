@@ -106,7 +106,7 @@ const READY_SCRIPT = `window.addEventListener("load", function () { if (window.p
 
 export default function Preview({ loaderData }: Route.ComponentProps) {
   const { page, settings, images, live, framed } = loaderData;
-  const ctx = createCtx({ settings, images, showCaptions: settings.showProvisionalCaptions, path: page.path, page: { title: page.title, section: page.section } });
+  const ctx = createCtx({ settings, images, showCaptions: settings.showProvisionalCaptions, showConfirms: true, path: page.path, page: { title: page.title, section: page.section } });
   if (live !== null) {
     // The block alone. The blocks before it are rendered first so that the CONFIRM numbering matches the page.
     for (let i = 0; i < live; i++) renderBlock(page.blocks[i], i + 1, ctx, page.blocks);

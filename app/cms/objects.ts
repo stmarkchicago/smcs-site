@@ -42,6 +42,8 @@ export interface ObjectType {
   fields: ObjectField[];
   /** built-in types cannot be deleted */
   builtIn?: boolean;
+  /** the later-added built-in fields this stored type has been offered; one removed since stays removed */
+  offered?: string[];
   updatedAt?: string;
   updatedBy?: string;
 }
@@ -155,7 +157,7 @@ export const DEFAULT_TYPES: ObjectType[] = [
     titleField: "title",
     builtIn: true,
     description: "Posts: title, excerpt, body, author, category (including Monthly Highlights), thumbnail, date, web address, featured flag.",
-    fields: entryFields(["School Life", "Academics", "Parish & Faith", "Community", "Monthly Highlights", "Announcements"], [text("author"), img("photo"), text("alt"), text("caption"), flag("featured")]),
+    fields: entryFields(["School Life", "Academics", "Parish & Faith", "Community", "Monthly Highlights", "Announcements"], [text("author"), img("photo"), flag("photo_whole", { label: "Show the whole photograph (do not crop it to the frame)" }), text("alt"), text("caption"), flag("featured")]),
   },
   {
     id: "events",
@@ -177,7 +179,7 @@ export const DEFAULT_TYPES: ObjectType[] = [
     titleField: "title",
     builtIn: true,
     description: "Entries: title, author, author title, author photograph, category, body, date, featured.",
-    fields: entryFields(["Theology & Education", "Classroom Reflections", "Classical Education", "Orthodox Life", "School Leadership"], [text("author"), text("author_title"), img("author_photo"), img("photo"), text("alt"), text("caption"), flag("featured")]),
+    fields: entryFields(["Theology & Education", "Classroom Reflections", "Classical Education", "Orthodox Life", "School Leadership"], [text("author"), text("author_title"), img("author_photo"), img("photo"), flag("photo_whole", { label: "Show the whole photograph (do not crop it to the frame)" }), text("alt"), text("caption"), flag("featured")]),
   },
   {
     id: "staff",
@@ -291,9 +293,39 @@ export function validateType(type: ObjectType, previous?: ObjectType): string[] 
   return issues;
 }
 
+/** The fields added to the built-in types' defaults since the first sites were seeded, by type. */
+const ADDED_FIELDS: Record<string, string[]> = { news: ["photo_whole"], voices: ["photo_whole"] };
+
+/** What saveType records as `offered` on a built-in type. */
+export function addedFields(typeName: string): string[] {
+  return ADDED_FIELDS[typeName] ?? [];
+}
+
+/**
+ * The stored built-in types with the fields a newer build has added to their defaults (ADDED_FIELDS). The
+ * types are seeded once and then belong to the repository, so a field added in code would otherwise never
+ * reach a site that is already seeded. Only those fields go in, once: a field an administrator has removed
+ * or renamed is not brought back. Nothing stored is changed; a missing field goes in after the field it
+ * follows in the defaults.
+ */
+export function withBuiltInFields(stored: ObjectType[]): ObjectType[] {
+  return stored.map((t) => {
+    const def = t.builtIn ? DEFAULT_TYPES.find((d) => d.name === t.name) : undefined;
+    const missing = addedFields(t.name).filter((n) => !t.offered?.includes(n) && !t.fields.some((x) => x.name === n));
+    if (!def || !missing.length) return t;
+    const fields = [...t.fields];
+    def.fields.forEach((f, i) => {
+      if (!missing.includes(f.name)) return;
+      const after = fields.findIndex((x) => x.name === def.fields[i - 1]?.name);
+      fields.splice(after < 0 ? fields.length : after + 1, 0, f);
+    });
+    return { ...t, fields };
+  });
+}
+
 /** Every type, from the repository, with the defaults as a fallback before the first seed. */
 export async function getTypes(repo: ContentRepository): Promise<ObjectType[]> {
-  const stored = await repo.listTypes();
+  const stored = withBuiltInFields(await repo.listTypes());
   if (stored.length) return stored.sort((a, b) => (a.kind === b.kind ? a.label.localeCompare(b.label) : a.kind === "singleton" ? -1 : 1));
   return DEFAULT_TYPES;
 }

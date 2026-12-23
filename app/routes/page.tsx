@@ -7,11 +7,12 @@ import { renderBlock } from "~/blocks";
 export async function loader({ request }: Route.LoaderArgs) {
   const url = new URL(request.url);
   const to = await getRedirect(url.pathname);
-  if (to) throw redirect(to, 301);
+  // A page can be moved back in the CMS, so a browser must not keep a redirect for good: the same minute as a page.
+  if (to) throw redirect(to, { status: 301, headers: { "Cache-Control": "public, max-age=60" } });
   const page = await getPage(url.pathname);
   if (!page) throw data({ message: "Page not found" }, { status: 404 });
   const settings = await getSettings();
-  return { page, title: pageTitle(page, settings), settings, images: await getImages() };
+  return { page, title: pageTitle(page, settings), settings, images: await getImages(), showConfirms: process.env.SHOW_CONFIRM_MARKS === "true" };
 }
 
 export function meta({ loaderData }: Route.MetaArgs) {
@@ -27,11 +28,12 @@ export function headers() {
 }
 
 export default function Page({ loaderData }: Route.ComponentProps) {
-  const { page, settings, images } = loaderData;
+  const { page, settings, images, showConfirms } = loaderData;
   const ctx = createCtx({
     settings,
     images,
     showCaptions: settings.showProvisionalCaptions,
+    showConfirms,
     path: page.path,
     page: { title: page.title, section: page.section },
   });
