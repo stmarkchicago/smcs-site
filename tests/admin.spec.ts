@@ -215,7 +215,7 @@ test("a biography on a staff record opens in place on the Faculty & Staff page, 
   expect(live.match(/class="staff-bio-link"/g)).toHaveLength(18);
 });
 
-test("an editor adds a page; it is a draft until it is published, then it answers at its address", async ({ page, request }) => {
+test("an editor adds a page, puts it in a menu, moves it, archives it and restores it", async ({ page, request }) => {
   await signIn(page, "editor");
   await page.locator("#new-title").fill("Test Gala");
   await page.locator("#new-path").fill("/admissions/faqs");
@@ -235,13 +235,57 @@ test("an editor adds a page; it is a draft until it is published, then it answer
   expect(html).toContain('<h1 id="b1-h">Test Gala</h1>');
   expect(html).toContain("<title>Test Gala - St. Mark Christian School</title>");
   expect(await (await request.get("/sitemap.xml")).text()).toContain("/community/test-gala</loc>");
-  // take it away again: unpublish it, then remove the draft from the test repository
+  const navLinks = async () => [...(await (await request.get("/")).text()).matchAll(/<a href="([^"]+)"><span>([^<]+)<\/span>/g)].map((m) => `${m[2]} → ${m[1]}`);
+
+  // into the Community menu, with its own link text (the form's script must be running before a field is typed into)
+  await page.waitForLoadState("networkidle");
+  await page.locator("#menu").selectOption({ label: "Community" });
+  await page.locator("#menu-label").fill("The Test Gala");
+  await page.getByRole("button", { name: "Add to the menu" }).click();
+  await expect(page.locator(".notice.ok")).toContainText("Added to the Community menu");
+  expect(await navLinks()).toContain("The Test Gala → /community/test-gala");
+
+  // a new address: nothing moves until the page is published again, then the old address redirects
+  await page.waitForLoadState("networkidle");
+  await page.locator("#path").fill("/community/test-gala-night");
+  await page.getByRole("button", { name: "Save page details" }).click();
+  await expect(page.locator(".notice.ok")).toContainText("The new address takes effect when you publish");
+  expect((await request.get("/community/test-gala")).status()).toBe(200);
+  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await expect(page.locator(".notice.ok")).toContainText("Published");
+  const old = await request.get("/community/test-gala", { maxRedirects: 0 });
+  expect([old.status(), old.headers().location]).toEqual([301, "/community/test-gala-night"]);
+  expect((await request.get("/community/test-gala-night")).status()).toBe(200);
+  expect(await navLinks()).toContain("The Test Gala → /community/test-gala-night");
+
+  // archived: off the site, out of the menu and the list, kept under Archived pages
   page.on("dialog", (d) => d.accept());
-  await page.getByRole("button", { name: "Unpublish" }).click();
-  await expect(page.locator(".notice.ok")).toContainText("Unpublished");
-  expect((await request.get("/community/test-gala")).status()).toBe(404);
-  const file = resolve(ROOT, process.env.CMS_DATA_DIR ?? "tools/out/cms-test", "pages.json");
-  writeFileSync(file, JSON.stringify((JSON.parse(readFileSync(file, "utf8")) as { id: string }[]).filter((p) => p.id !== "test-gala"), null, 2) + "\n");
+  await page.getByRole("button", { name: "Archive" }).click();
+  await expect(page).toHaveURL(/\/admin\?message=/);
+  await expect(page.locator(".notice.ok")).toContainText("Page archived");
+  expect((await request.get("/community/test-gala-night")).status()).toBe(404);
+  expect((await navLinks()).join()).not.toContain("test-gala");
+  const archived = page.locator("table.archived tbody tr", { hasText: "Test Gala" });
+  await expect(archived).toHaveCount(1);
+
+  // restored: a draft again, and back in its menu once it is published
+  await archived.getByRole("button", { name: "Restore" }).click();
+  await expect(page).toHaveURL(/\/admin\/pages\/test-gala\?/);
+  await expect(page.locator(".notice.ok")).toContainText("Restored as a draft");
+  expect((await request.get("/community/test-gala-night")).status()).toBe(404);
+  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await expect(page.locator(".notice.ok")).toContainText("Published");
+  expect(await navLinks()).toContain("The Test Gala → /community/test-gala-night");
+
+  // put the test repository back as it was: the page, its menu entry and its redirect
+  const dir = resolve(ROOT, process.env.CMS_DATA_DIR ?? "tools/out/cms-test");
+  const read = (name: string) => JSON.parse(readFileSync(resolve(dir, name), "utf8"));
+  const write = (name: string, value: unknown) => writeFileSync(resolve(dir, name), JSON.stringify(value, null, 2) + "\n");
+  write("pages.json", (read("pages.json") as { id: string }[]).filter((p) => p.id !== "test-gala"));
+  const settings = read("settings.json") as { menus: { items: { url: string }[] }[]; redirects: { from: string }[] };
+  for (const m of settings.menus) m.items = m.items.filter((i) => !i.url.includes("test-gala"));
+  settings.redirects = settings.redirects.filter((r) => !r.from.includes("test-gala"));
+  write("settings.json", settings);
 });
 
 async function cookieHeader(page: Page): Promise<string> {

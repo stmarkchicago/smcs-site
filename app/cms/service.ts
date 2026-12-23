@@ -10,7 +10,7 @@ import { invalidateSite } from "./site.server";
 import { findConfirms } from "./confirms";
 import { getType, getTypes, schemaFor, validateType, type ObjectType } from "./objects";
 import { getMediaStore, isVideo, mediaPathFor, processMedia, variantPath } from "./media";
-import type { CmsUser, CollectionName, CollectionRecord, MediaDoc, PageDoc } from "./types";
+import type { CmsUser, CollectionName, CollectionRecord, MediaDoc, PageDoc, SettingsDoc } from "./types";
 
 async function audit(user: CmsUser, action: string, target: string, detail?: string) {
   const repo = await getRepository();
@@ -47,6 +47,51 @@ export async function savePageDraft(user: CmsUser, slug: string, draft: Page, ac
 /** Addresses the application itself answers; a page cannot take one. */
 const RESERVED = /^\/(admin|preview|api|images|videos|fonts|assets|healthz|sitemap\.xml|robots\.txt)(\/|$)/;
 
+/** An address as typed, in the form the site stores: a leading slash, lower case, no trailing slash. */
+export function normalizeAddress(input: string): string {
+  return ("/" + input.trim().toLowerCase()).replace(/\/{2,}/g, "/").replace(/\/$/, "");
+}
+
+/** What stops a page from answering at an address. `slug` is the page that is moving there, if it exists already. */
+async function addressIssues(path: string, slug?: string): Promise<string[]> {
+  const repo = await getRepository();
+  if (!/^(\/[a-z0-9]+(-[a-z0-9]+)*)+$/.test(path)) return ["address: lower-case letters, digits and hyphens, like /community/gala"];
+  if (RESERVED.test(path)) return [`address: ${path} belongs to the site itself`];
+  const pages = await repo.listPages();
+  if (pages.some((p) => p.id !== slug && (p.draft.path === path || p.published?.path === path))) return [`address: a page already answers at ${path}`];
+  // A redirect from the address would be followed before the page is looked up. The page's own trail (a redirect
+  // from an address it had before, to where it is now) is cleared when it is published there again.
+  const self = pages.find((p) => p.id === slug);
+  const own = new Set([self?.draft.path, self?.published?.path]);
+  const settings = await repo.getSettings();
+  if (settings?.redirects.some((r) => r.from === path && !own.has(r.to))) return [`address: a redirect from ${path} exists (Site settings → Permanent redirects); remove it first`];
+  return [];
+}
+
+/** A change to the site settings made on a page's behalf (its redirect, its menu entry), recorded in the audit log. */
+async function changeSettings(user: CmsUser, action: string, detail: string, mutate: (s: SettingsDoc) => boolean): Promise<boolean> {
+  const repo = await getRepository();
+  const settings = await repo.getSettings();
+  if (!settings || !mutate(settings)) return false;
+  await repo.saveSettings({ ...settings, id: "site", updatedAt: new Date().toISOString(), updatedBy: user.email });
+  await audit(user, action, "site", detail);
+  invalidateSite();
+  return true;
+}
+
+/** Every link in the settings that points at `from` (with or without an anchor) now points at `to`. */
+function moveLinks(node: unknown, from: string, to: string): boolean {
+  if (!node || typeof node !== "object") return false;
+  let changed = false;
+  for (const [key, value] of Object.entries(node)) {
+    if (key === "url" && typeof value === "string" && (value === from || value.startsWith(from + "#") || value.startsWith(from + "?"))) {
+      (node as Record<string, unknown>)[key] = to + value.slice(from.length);
+      changed = true;
+    } else if (key !== "redirects" && moveLinks(value, from, to)) changed = true;
+  }
+  return changed;
+}
+
 /**
  * A new page: a draft that opens with the page hero, not published. Its address is lower-case words
  * joined by hyphens (/community/gala); the last word is the page's name in the CMS.
@@ -54,16 +99,10 @@ const RESERVED = /^\/(admin|preview|api|images|videos|fonts|assets|healthz|sitem
 export async function createPage(user: CmsUser, input: { title: string; path: string; section?: string; description?: string }): Promise<string> {
   const repo = await getRepository();
   const title = input.title.trim();
-  const path = ("/" + input.path.trim().toLowerCase()).replace(/\/{2,}/g, "/").replace(/\/$/, "");
-  const issues: string[] = [];
-  if (!title) issues.push("title: required");
-  if (!/^(\/[a-z0-9]+(-[a-z0-9]+)*)+$/.test(path)) issues.push("address: lower-case letters, digits and hyphens, like /community/gala");
-  else if (RESERVED.test(path)) issues.push(`address: ${path} belongs to the site itself`);
-  const pages = await repo.listPages();
-  if (pages.some((p) => p.draft.path === path || p.published?.path === path)) issues.push(`address: a page already answers at ${path}`);
-  const settings = await repo.getSettings();
-  if (settings?.redirects.some((r) => r.from === path)) issues.push(`address: a redirect from ${path} exists (Site settings → Permanent redirects); remove it first`);
+  const path = normalizeAddress(input.path);
+  const issues = [...(title ? [] : ["title: required"]), ...(await addressIssues(path))];
   if (issues.length) throw new CmsError("The page was not created", issues);
+  const pages = await repo.listPages();
   const words = path.slice(1).split("/");
   const taken = new Set(pages.map((p) => p.id));
   const slug = [words[words.length - 1], words.join("-")].find((s) => !taken.has(s));
@@ -159,12 +198,112 @@ export async function publishPage(user: CmsUser, slug: string, force = false) {
       confirms.map((c) => `${c.blockType} #${c.blockIndex + 1} ${c.field}: ${c.text}`),
     );
   }
+  const was = doc.published?.path;
+  const now = doc.draft.path;
   doc.published = structuredClone(doc.draft);
   doc.publishedAt = new Date().toISOString();
   doc.publishedBy = user.email;
+  doc.archived = false;
   await repo.savePage(doc);
   await audit(user, force ? "page.publish.force" : "page.publish", slug);
+  // The page moved: the old address redirects to the new one, and the menus and the footer follow it.
+  if (was && was !== now) {
+    await changeSettings(user, "page.move", `${was} → ${now}`, (s) => {
+      s.redirects = s.redirects.filter((r) => r.from !== now);
+      for (const r of s.redirects) if (r.to === was) r.to = now;
+      s.redirects.push({ from: was, to: now });
+      moveLinks(s, was, now);
+      return true;
+    });
+  }
   invalidateSite();
+}
+
+/** The page's title, description, header and notice, and its address and section. A new address is checked here
+ *  and takes effect when the page is published (publishPage adds the redirect from the old one). */
+export async function savePageDetails(user: CmsUser, slug: string, input: { title: string; description: string; headerStyle: "bar" | "pill"; scriptureNotice: string; path?: string; section?: string }) {
+  const doc = await getPageDoc(slug);
+  const title = input.title.trim();
+  if (!title) throw new CmsError("The page needs a title");
+  const from = doc.draft.path;
+  const path = input.path === undefined || from === "/" ? from : normalizeAddress(input.path);
+  if (path !== from) {
+    const issues = await addressIssues(path, slug);
+    if (issues.length) throw new CmsError("The address was not changed", issues);
+  }
+  doc.draft = { ...doc.draft, title, description: input.description.trim(), headerStyle: input.headerStyle, scriptureNotice: input.scriptureNotice.trim(), path, section: input.section === undefined ? doc.draft.section : input.section.trim() };
+  await savePageDraft(user, slug, doc.draft, "page.meta", path !== from ? `${from} → ${path}` : undefined);
+  // A page that was never published has no old address to redirect from; a menu entry made for it follows at once.
+  if (path !== from && !doc.published) await changeSettings(user, "page.move", `${from} → ${path}`, (s) => moveLinks(s, from, path));
+  return { moved: path !== from, published: !!doc.published };
+}
+
+/* ---------- a page's place in the menus ---------- */
+
+/** The address a link to the page uses: where it is published, or where its draft will be. */
+function linkAddress(doc: PageDoc): string {
+  return doc.published?.path ?? doc.draft.path;
+}
+
+/** The header menus, each with whether it holds a link to the page. */
+export async function pageMenus(slug: string): Promise<{ index: number; label: string; has: boolean }[]> {
+  const repo = await getRepository();
+  const doc = await getPageDoc(slug);
+  const settings = await repo.getSettings();
+  const path = linkAddress(doc);
+  return (settings?.menus ?? []).map((m, index) => ({ index, label: m.label, has: m.items.some((i) => i.url.split(/[#?]/)[0] === path) }));
+}
+
+export async function addPageToMenu(user: CmsUser, slug: string, menuIndex: number, label: string) {
+  const doc = await getPageDoc(slug);
+  const path = linkAddress(doc);
+  const text = label.trim() || doc.draft.title;
+  let menu = "";
+  const done = await changeSettings(user, "menu.add", `${path}`, (s) => {
+    const m = s.menus[menuIndex];
+    if (!m || m.items.some((i) => i.url.split(/[#?]/)[0] === path)) return false;
+    menu = m.label;
+    (m.items as { label: string; url: string }[]).push({ label: text, url: path });
+    return true;
+  });
+  if (!done) throw new CmsError("The page is already in that menu, or the menu no longer exists");
+  return menu;
+}
+
+export async function removePageFromMenu(user: CmsUser, slug: string, menuIndex: number) {
+  const doc = await getPageDoc(slug);
+  const path = linkAddress(doc);
+  await changeSettings(user, "menu.remove", `${path}`, (s) => {
+    const m = s.menus[menuIndex];
+    if (!m) return false;
+    const before = m.items.length;
+    (m as { items: { url: string }[] }).items = m.items.filter((i) => i.url.split(/[#?]/)[0] !== path);
+    return m.items.length !== before;
+  });
+}
+
+/* ---------- the archive ---------- */
+
+/** Takes a page off the site and out of the Dashboard's list. Nothing is deleted; restorePage brings it back as a draft. */
+export async function archivePage(user: CmsUser, slug: string) {
+  const repo = await getRepository();
+  const doc = await getPageDoc(slug);
+  if (doc.draft.path === "/") throw new CmsError("The homepage cannot be archived");
+  doc.published = null;
+  doc.publishedAt = null;
+  doc.publishedBy = null;
+  doc.archived = true;
+  await repo.savePage(doc);
+  await audit(user, "page.archive", slug);
+  invalidateSite();
+}
+
+export async function restorePage(user: CmsUser, slug: string) {
+  const repo = await getRepository();
+  const doc = await getPageDoc(slug);
+  doc.archived = false;
+  await repo.savePage(doc);
+  await audit(user, "page.restore", slug);
 }
 
 export async function unpublishPage(user: CmsUser, slug: string) {

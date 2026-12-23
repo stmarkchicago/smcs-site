@@ -3,12 +3,13 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { FileRepository } from "~/cms/repository.file";
-import { setRepository } from "~/cms/repository";
+import { readPublishedSite, setRepository } from "~/cms/repository";
+import seedSettings from "../../tools/seed/settings.json" with { type: "json" };
 import { LocalMediaStore, mediaPathFor, processImage, setMediaStore } from "~/cms/media";
 import { findConfirms } from "~/cms/confirms";
 import { resolveBlock } from "~/cms/resolve";
 import { readFields, readItems } from "~/cms/forms";
-import { CmsError, createPage, emptyBlock, insertBlock, mediaUsage, moveBlock, publishPage, saveRecord, validateBlock } from "~/cms/service";
+import { CmsError, addPageToMenu, archivePage, createPage, emptyBlock, insertBlock, mediaUsage, moveBlock, pageMenus, publishPage, removePageFromMenu, restorePage, savePageDetails, saveRecord, validateBlock } from "~/cms/service";
 import { DEFAULT_TYPES, withBuiltInFields } from "~/cms/objects";
 import { roleFor } from "~/cms/auth.server";
 import type { CmsUser, PageDoc } from "~/cms/types";
@@ -150,6 +151,82 @@ describe("new pages", () => {
     expect(await issues("/old")).toEqual(["address: a redirect from /old exists (Site settings → Permanent redirects); remove it first"]);
     expect(await issues("/fine", " ")).toEqual(["title: required"]);
     expect(await repo.listPages()).toHaveLength(1);
+  });
+});
+
+describe("a page's address, menus and archive", () => {
+  const details = (path: string) => ({ title: "P", description: "", headerStyle: "bar" as const, scriptureNotice: "", path });
+  const menuLinks = async () => (await readPublishedSite(repo))!.settings.menus.map((m) => m.items.map((i) => i.url));
+  beforeEach(async () => {
+    await repo.saveSettings(structuredClone(seedSettings) as never);
+    await seedPage([prose("one")]);
+  });
+
+  it("moves a published page when it is published again: the old address redirects and its links follow", async () => {
+    await publishPage(user, "p");
+    await addPageToMenu(user, "p", 0, "The page");
+    const s = (await repo.getSettings())!;
+    s.footer.families.push({ label: "Anchor", url: "/p#part" });
+    await repo.saveSettings(s);
+    expect(await savePageDetails(user, "p", details("/About/Moved/"))).toEqual({ moved: true, published: true });
+    // nothing has moved yet: the live page, its menu link and the redirects are as they were
+    expect((await repo.getPage("p"))!.published!.path).toBe("/p");
+    expect((await repo.getSettings())!.redirects.some((r) => r.from === "/p")).toBe(false);
+    await publishPage(user, "p");
+    const after = (await repo.getSettings())!;
+    expect((await repo.getPage("p"))!.published!.path).toBe("/about/moved");
+    expect(after.redirects.at(-1)).toEqual({ from: "/p", to: "/about/moved" });
+    expect(after.menus[0].items.at(-1)).toEqual({ label: "The page", url: "/about/moved" });
+    expect(after.footer.families.at(-1)).toEqual({ label: "Anchor", url: "/about/moved#part" });
+    // and back again: its own trail does not stand in the way, and is cleared
+    await savePageDetails(user, "p", details("/p"));
+    await publishPage(user, "p");
+    const back = (await repo.getSettings())!.redirects.filter((r) => r.from === "/p" || r.from === "/about/moved");
+    expect(back).toEqual([{ from: "/about/moved", to: "/p" }]);
+  });
+  it("refuses an address another page or someone else's redirect holds, and leaves the homepage where it is", async () => {
+    await createPage(user, { title: "Other", path: "/other" });
+    const s = (await repo.getSettings())!;
+    s.redirects.push({ from: "/taken", to: "/elsewhere" });
+    await repo.saveSettings(s);
+    await expect(savePageDetails(user, "p", details("/other"))).rejects.toMatchObject({ issues: ["address: a page already answers at /other"] });
+    await expect(savePageDetails(user, "p", details("/taken"))).rejects.toBeInstanceOf(CmsError);
+    await expect(savePageDetails(user, "p", details("/admin/x"))).rejects.toBeInstanceOf(CmsError);
+    await repo.savePage({ id: "home", draft: { ...page([prose("h")]), slug: "home", path: "/" }, published: null, draftUpdatedAt: "", draftUpdatedBy: "", publishedAt: null, publishedBy: null });
+    await savePageDetails(user, "home", details("/not-home"));
+    expect((await repo.getPage("home"))!.draft.path).toBe("/");
+  });
+  it("puts a page in a menu; the link shows on the site only while the page is published", async () => {
+    expect((await pageMenus("p")).map((m) => m.has)).toEqual([false, false, false, false, false]);
+    expect(await addPageToMenu(user, "p", 4, "")).toBe("Community");
+    expect((await pageMenus("p"))[4]).toEqual({ index: 4, label: "Community", has: true });
+    await expect(addPageToMenu(user, "p", 4, "again")).rejects.toBeInstanceOf(CmsError);
+    expect((await repo.getSettings())!.menus[4].items.at(-1)).toEqual({ label: "P", url: "/p" });
+    expect((await menuLinks())[4]).not.toContain("/p"); // a draft: the public menu leaves it out
+    await publishPage(user, "p");
+    expect((await menuLinks())[4].at(-1)).toBe("/p");
+    // a page never published takes its menu entry along when its address changes
+    await createPage(user, { title: "New", path: "/new" });
+    await addPageToMenu(user, "new", 0, "New page");
+    await savePageDetails(user, "new", { ...details("/newer"), title: "New" });
+    expect((await repo.getSettings())!.menus[0].items.at(-1)).toEqual({ label: "New page", url: "/newer" });
+    await removePageFromMenu(user, "p", 4);
+    expect((await pageMenus("p"))[4].has).toBe(false);
+  });
+  it("archives a page off the site and restores it as a draft", async () => {
+    await publishPage(user, "p");
+    await addPageToMenu(user, "p", 4, "The page");
+    await archivePage(user, "p");
+    let doc = (await repo.getPage("p"))!;
+    expect([doc.archived, doc.published]).toEqual([true, null]);
+    expect((await readPublishedSite(repo))!.pages).toHaveLength(0);
+    expect((await menuLinks())[4]).not.toContain("/p");
+    await restorePage(user, "p");
+    doc = (await repo.getPage("p"))!;
+    expect([doc.archived, doc.published]).toEqual([false, null]);
+    await publishPage(user, "p");
+    expect((await menuLinks())[4].at(-1)).toBe("/p"); // its place in the menu was kept
+    expect((await repo.listAudit(10)).map((a) => a.action)).toEqual(expect.arrayContaining(["page.archive", "page.restore"]));
   });
 });
 

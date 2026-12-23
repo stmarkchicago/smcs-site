@@ -34,7 +34,13 @@ A person with a biography now gets "View Biography ›" as a disclosure that ope
 The Dashboard has an "Add a page" form: title, address, section, description. The page is created as a draft that opens with the title band, and is on the site only after Publish; the sitemap lists it from then on.
 
 - `app/cms/service.ts` `createPage`: checks the address (lower-case words and hyphens, not one of the site's own addresses, not taken, not the source of a redirect) and records `page.create` in the audit log.
-- `app/routes/admin._index.tsx`: the form and its action. Editors can add pages; putting a page in a menu is a Site settings change (§8).
+- `app/routes/admin._index.tsx`: the form and its action, and the list of archived pages with Restore.
+
+On a page's own screen (`app/routes/admin.pages.$slug.tsx`), added on 23 December 2026:
+
+- **In the menus**: add the page to one of the header menus with its link text, or remove it. This is the one part of Site settings an editor can change, and only for the page they are on (`addPageToMenu`, `removePageFromMenu`). A menu or footer link to a page that is not published is left out of the public site and returns, in its place, when the page is published (`readPublishedSite` in `app/cms/repository.ts`), so unpublishing a page never leaves a dead link.
+- **Address** and **Section** under Page details. A new address is checked like a new page's. For a published page it takes effect at the next Publish: the old address then redirects to the new one, and every menu and footer link follows (`savePageDetails`, `publishPage`). The homepage's address cannot change.
+- **Archive**: takes the page off the site and out of the Dashboard's list. Nothing is deleted; Restore brings it back as a draft, and publishing puts it back in its menus. There is still no permanent delete.
 
 ## 4. Photographs (item 9 and the optional item)
 
