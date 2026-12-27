@@ -1,7 +1,7 @@
 /**
  * The behaviour the design system's script adds (directive §6.2, §6.11, §6.12):
  * the header turns solid on scroll, one menu opens at a time, the phone drawer,
- * and the programs stepper pinned on a wide screen and switched on a phone.
+ * and the programs stepper: five buttons, one stage shown, on a wide screen and on a phone.
  */
 import { test, expect } from "@playwright/test";
 
@@ -53,7 +53,7 @@ test.describe("on a phone", () => {
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
   });
 
-  test("the stepper is switched: a tap shows that stage, the selected tile opens its page", async ({ page }) => {
+  test("the stepper's buttons: a tap shows that stage, and a tap on the selected one stays on the page", async ({ page }) => {
     await page.goto("/");
     const stepper = page.locator("[data-stepper]");
     await expect(stepper).toHaveClass(/is-switch/);
@@ -65,7 +65,10 @@ test.describe("on a phone", () => {
     await expect(stepper.locator("#stage-3")).toBeVisible();
     await expect(stepper.locator("#stage-1")).toBeHidden();
     await tiles.nth(2).click();
-    await expect(page).toHaveURL(/\/programs\/lower-elementary$/);
+    await expect(stepper.locator("#stage-3")).toBeVisible();
+    expect(new URL(page.url()).pathname).toBe("/");
+    // all five are in view at once: nothing to swipe through
+    for (let i = 0; i < 5; i++) await expect(tiles.nth(i)).toBeInViewport();
   });
 
   test("the page never scrolls sideways", async ({ page }) => {
@@ -77,24 +80,38 @@ test.describe("on a phone", () => {
   });
 });
 
-test("on a wide screen the stepper pins and the page scroll moves through the stages", async ({ page }) => {
+test("on a wide screen the five stages are upright buttons: a click shows the stage, and scrolling changes nothing", async ({ page }) => {
   await page.goto("/");
   const stepper = page.locator("[data-stepper]");
-  await expect(stepper).toHaveClass(/is-pinned/);
-  await stepper.scrollIntoViewIfNeeded();
-  const track = stepper.locator(".stepper-track");
-  const top = await track.evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
-  const len = await track.evaluate((el) => (el as HTMLElement).offsetHeight - window.innerHeight);
-  await page.evaluate(({ y }) => window.scrollTo(0, y), { y: top + len * 0.7 });
-  await expect(stepper.locator(".stage-btn").nth(3)).toHaveAttribute("aria-current", "step");
-  await expect(stepper.locator("#stage-4")).toHaveClass(/is-active/);
+  await expect(stepper).toHaveClass(/is-switch/);
+  await expect(stepper).not.toHaveClass(/is-pinned/);
+  const tiles = stepper.locator(".stage-btn");
+  await expect(tiles).toHaveCount(5);
+  for (let i = 0; i < 5; i++) {
+    const box = (await tiles.nth(i).boundingBox())!;
+    expect(box.height, `button ${i + 1} is upright`).toBeGreaterThan(box.width);
+    // the name and the ages sit in the middle of the button
+    const text = (await tiles.nth(i).locator(".tile-text").boundingBox())!;
+    expect(Math.abs(text.x + text.width / 2 - (box.x + box.width / 2))).toBeLessThan(2);
+    expect(Math.abs(text.y + text.height / 2 - (box.y + box.height / 2))).toBeLessThan(2);
+    await expect(tiles.nth(i).locator(".stage-name")).toBeVisible();
+    await expect(tiles.nth(i).locator(".stage-ages")).toBeVisible();
+  }
+  await tiles.nth(3).click();
+  await expect(tiles.nth(3)).toHaveAttribute("aria-current", "step");
+  await expect(stepper.locator("#stage-4")).toBeVisible();
+  await expect(stepper.locator("#stage-1")).toBeHidden();
+  await page.mouse.wheel(0, 900);
+  await page.waitForTimeout(300);
+  await expect(tiles.nth(3)).toHaveAttribute("aria-current", "step");
+  await expect(page.getByText("Scroll to move through each stage")).toHaveCount(0);
 });
 
-test("reduced motion: no reveal animation; the stepper still pins and follows the scroll (template 1)", async ({ page }) => {
+test("reduced motion: no reveal animation; the stepper's buttons work the same", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   await expect(page.locator("html")).not.toHaveClass(/reveal-ready/);
-  await expect(page.locator("[data-stepper]")).toHaveClass(/is-pinned/);
+  await expect(page.locator("[data-stepper]")).toHaveClass(/is-switch/);
   await expect(page.locator(".scroll-progress")).toHaveCount(0);
 });
 

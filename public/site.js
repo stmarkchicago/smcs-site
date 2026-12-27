@@ -65,11 +65,11 @@
 
   /* 5. Programs stepper: one stage at a time on every screen; the five panels are never stacked (Fr. Theo, 4 October 2026).
         Each tile is a link to its program page. With the script the block is in one of two states.
-        Pinned (motion allowed, wider than 640px; the vendor theme pins under reduced motion too, as template 1 does,
-        and only the animations stop): the frame stays in view while the page scroll moves through the stages.
+        Pinned (the classical theme only, motion allowed, wider than 640px): the frame stays in view while the page scroll
+        moves through the stages. The vendor theme never pins: its tiles are five buttons (the Fathers, 27 December 2026).
         The script tries the full tiles, then the compact thumbnails, then the thumbnails with a tighter panel, measures
         whether every stage fits the frame, and keeps the first form that fits.
-        Switched (phones, reduced motion on the classical theme, or a screen too short for the tightest pinned form): only the selected stage's
+        Switched (the vendor theme always; phones, reduced motion, or a screen too short for the tightest pinned form): only the selected stage's
         panel is in the page and the tiles are the switch; on phones they are one strip that scrolls sideways.
         In both states a tile selects its stage and the selected tile opens its page. Without the script the panels
         sit side by side in a strip (CSS). */
@@ -80,7 +80,7 @@
     var dots = $$(".stage-btn", st), panels = $$(".stage-panel", st), hint = st.querySelector(".journey-hint");
     var n = panels.length, current = -1, pinned = false;
     var phone = w.matchMedia("(max-width: 640px)"), wide = w.matchMedia("(min-width: 1000px)");
-    var pinAlways = html.getAttribute("data-theme") === "vendor";   /* template 1 pins regardless of the motion setting */
+    var buttons = html.getAttribute("data-theme") === "vendor";   /* the vendor theme never pins: its five tiles are buttons, one stage shown (the Fathers, 27 December 2026) */
     var FORMS = ["", "is-compact", "is-compact is-tight"];   /* full tiles, thumbnails, thumbnails with a tighter panel */
     var form = function (f) {
       st.classList.remove("is-compact", "is-tight");
@@ -117,7 +117,7 @@
       st.classList.remove("is-pinned", "is-switch");
       form("");
       pinned = false;
-      if (!phone.matches && (!reduce || pinAlways)) {
+      if (!buttons && !phone.matches && !reduce) {
         st.classList.add("is-pinned");
         var forms = wide.matches ? FORMS : FORMS.slice(1);   /* below 1000px the tiles are thumbnails already */
         for (var k = 0; k < forms.length && !pinned; k++) { form(forms[k]); pinned = fits(); }
@@ -129,7 +129,7 @@
     };
     dots.forEach(function (b, k) {
       b.addEventListener("click", function (e) {
-        if (k === current) return;              /* the selected tile opens its program page */
+        if (k === current) { if (buttons) e.preventDefault(); return; }   /* the selected tile opens its program page; a selected button stays put (the panel carries the link) */
         e.preventDefault();
         if (pinned) {
           var top = track.getBoundingClientRect().top + w.scrollY;
